@@ -1,0 +1,22 @@
+services:
+  compasso:
+    build:
+      context: ..
+      dockerfile: servidor/Dockerfile
+    container_name: compasso
+    ports:
+      - "1112:1112"
+    environment:
+      # Endereço do computador na rede de casa, para o app mostrar aos outros aparelhos.
+      # Ex.: PUBLIC_URL=http://192.168.0.10:1112
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      # HTTPS opcional (ex.: certificados do mkcert montados em /certs):
+      # - TLS_CERT=/certs/cert.pem
+      # - TLS_KEY=/certs/key.pem
+    volumes:
+      - compasso-dados:/data
+      # - ./certs:/certs:ro
+    restart: unless-stopped
+
+volumes:
+  compasso-dados:
