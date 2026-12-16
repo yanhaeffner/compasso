@@ -16,6 +16,12 @@ const APP = process.env.APP_FILE || path.join(__dirname, 'Compasso.html');
 const TLS_CERT = process.env.TLS_CERT, TLS_KEY = process.env.TLS_KEY;
 const HTTPS_PORT = +(process.env.HTTPS_PORT || 0); // porta extra com HTTPS (certificado da própria casa), para ditado por voz e criptografia nativa no celular
 const MAX_BODY = 8 * 1024 * 1024;
+// Modo hospedado (internet): palavra forte, limite de tentativas, backups e cabeçalhos de segurança.
+const HOSTED = process.env.HOSTED === '1';
+const PEPPER = process.env.FAMILY_PEPPER || ''; // segredo do servidor; guardar bem (veja DEPLOY.md)
+if (HOSTED && PEPPER.length < 16) { console.error('Modo hospedado exige FAMILY_PEPPER (16+ caracteres). Veja DEPLOY.md.'); process.exit(1); }
+const BACKUP_KEEP = +(process.env.BACKUP_KEEP || 14);
+const BACKUP_EVERY_H = +(process.env.BACKUP_EVERY_H || 6);
 
 // O app servido é sempre o mais recente: montado a partir de src/ quando existe, senão o Compasso.html pronto.
 let builder = null;
@@ -54,7 +60,55 @@ const lastHist = db.prepare('SELECT criado FROM historico WHERE familia = ? AND 
 const list = db.prepare('SELECT tutor_id, child_id, payload, atualizado FROM caminhos WHERE familia = ?');
 
 // A palavra da família nunca é guardada: só o seu hash identifica o espaço da família.
-const familyId = tok => crypto.createHash('sha256').update('compasso:' + tok.normalize('NFC').trim()).digest('hex');
+// No modo hospedado usa scrypt (lento de propósito) com o segredo do servidor, para que um vazamento do banco não revele as palavras.
+const famCache = new Map();
+function familyId(tok) {
+  const t = tok.normalize('NFC').trim();
+  if (!HOSTED) return crypto.createHash('sha256').update('compasso:' + t).digest('hex');
+  let v = famCache.get(t);
+  if (!v) {
+    v = crypto.scryptSync(t, 'compasso:v2:' + PEPPER, 32, { N: 16384, r: 8, p: 1 }).toString('hex');
+    if (famCache.size > 500) famCache.clear();
+    famCache.set(t, v);
+  }
+  return v;
+}
+// Conta palavras DISTINTAS desconhecidas por endereço (repetir a mesma, como no sincronismo automático, não conta).
+const novas = new Map();
+function novaPalavraDemais(ip, fam) {
+  const now = Date.now(); let m = novas.get(ip);
+  if (!m) { m = new Map(); novas.set(ip, m); }
+  for (const [f, t] of m) if (now - t > 3600e3) m.delete(f);
+  if (m.has(fam)) return false;
+  if (m.size >= 10) return true;
+  m.set(fam, now); return false;
+}
+const famExists = db.prepare('SELECT 1 FROM caminhos WHERE familia = ? LIMIT 1');
+
+// Limite de tentativas por endereço (só em memória). Janela deslizante simples.
+const hits = new Map();
+function limited(key, max, windowMs) {
+  const now = Date.now(); let a = hits.get(key);
+  if (!a) { a = []; hits.set(key, a); }
+  while (a.length && now - a[0] > windowMs) a.shift();
+  if (a.length >= max) return true;
+  a.push(now); return false;
+}
+setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.length || now - a[a.length - 1] > 3600e3) hits.delete(k); }, 600e3).unref?.();
+const clientIp = req => (process.env.TRUST_PROXY === '1' && (req.headers['fly-client-ip'] || (req.headers['x-forwarded-for'] || '').split(',')[0].trim())) || req.socket.remoteAddress || '?';
+
+// Backup automático: cópia consistente do banco (VACUUM INTO), mantendo as últimas BACKUP_KEEP.
+const BK_DIR = path.join(DATA, 'backups');
+function backup() {
+  try {
+    fs.mkdirSync(BK_DIR, { recursive: true });
+    const f = path.join(BK_DIR, 'compasso-' + new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-') + '.db');
+    if (!fs.existsSync(f)) db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`);
+    const all = fs.readdirSync(BK_DIR).filter(n => /^compasso-.*\.db$/.test(n)).sort();
+    for (const n of all.slice(0, Math.max(0, all.length - BACKUP_KEEP))) fs.rmSync(path.join(BK_DIR, n), { force: true });
+  } catch (e) { console.log('Backup falhou:', e.message); }
+}
+if (BACKUP_EVERY_H > 0) { setTimeout(backup, 30e3).unref?.(); setInterval(backup, BACKUP_EVERY_H * 3600e3).unref?.(); }
 
 const proto = TLS_CERT && TLS_KEY ? 'https' : 'http';
 // Certificado autoassinado para a rede de casa, gerado uma vez com openssl e guardado em DATA/tls.
@@ -100,8 +154,10 @@ function send(res, code, body, type = 'application/json; charset=utf-8', extra =
     'Access-Control-Allow-Headers': 'Content-Type, X-Compasso-Familia',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff'
-  }, extra));
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'X-Frame-Options': 'DENY'
+  }, HOSTED ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}, extra));
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 function readBody(req) {
@@ -169,7 +225,10 @@ setTimeout(prefetchEvangelho, 5000); setInterval(prefetchEvangelho, 6 * 3600e3).
 
 async function handler(req, res) {
   const url = new URL(req.url, 'http://x');
+  const ip = clientIp(req);
   try {
+    if (HOSTED && url.pathname === '/api/ping') return send(res, 200, { app: 'compasso', v: 1 });
+    if (HOSTED && url.pathname.startsWith('/api/') && limited('api:' + ip, 120, 60e3)) return send(res, 429, { erro: 'Muitas requisições. Tente de novo em instantes.' }, undefined, { 'Retry-After': '60' });
     if (req.method === 'OPTIONS') return send(res, 204, '');
     if (req.method === 'GET' && ['/', '/index.html', '/Compasso.html'].includes(url.pathname)) return send(res, 200, getApp(), 'text/html; charset=utf-8');
     if (url.pathname === '/manifest.webmanifest') return send(res, 200, MANIFEST, 'application/manifest+json');
@@ -177,7 +236,7 @@ async function handler(req, res) {
     if (url.pathname === '/icon-maskable.svg') return send(res, 200, ICON(512, true), 'image/svg+xml', { 'Cache-Control': 'max-age=86400' });
     if (url.pathname === '/favicon.ico') return send(res, 200, ICON(64, false), 'image/svg+xml');
     if (url.pathname === '/api/ping') return send(res, 200, { app: 'compasso', v: 1 });
-    if (url.pathname === '/api/info') return send(res, 200, { app: 'compasso', v: 1, enderecos: lanUrls(), enderecosHttps: httpsUrls(), https: proto === 'https' || !!req.socket.encrypted });
+    if (url.pathname === '/api/info') return send(res, 200, { app: 'compasso', v: 1, codigoDerivado: HOSTED, enderecos: lanUrls(), enderecosHttps: httpsUrls(), https: proto === 'https' || !!req.socket.encrypted });
     if (url.pathname === '/api/evangelho' && req.method === 'GET') {
       const dt = url.searchParams.get('data') || '';
       const t0 = /^\d{4}-\d{2}-\d{2}$/.test(dt) ? Date.parse(dt + 'T12:00:00') : NaN;
@@ -187,7 +246,11 @@ async function handler(req, res) {
     if (url.pathname === '/api/caminhos') {
       const tok = req.headers['x-compasso-familia'] || '';
       if (tok.length < 8) return send(res, 401, { erro: 'Palavra da família ausente ou curta.' });
+      // Hospedado: o app manda só um código derivado ("v2." + 64 hex); a força da palavra é checada no app.
+      if (HOSTED && !/^v2\.[0-9a-f]{64}$/.test(tok)) return send(res, 401, { erro: 'Atualize o Compasso: este servidor só aceita a versão nova do app.' });
+      // Tentar palavras diferentes é tentativa de adivinhar: poucas "palavras desconhecidas" por hora e por endereço.
       const fam = familyId(tok);
+      if (HOSTED && !famExists.get(fam) && novaPalavraDemais(ip, fam)) return send(res, 429, { erro: 'Muitas tentativas com palavras novas. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
       if (req.method === 'GET') {
         return send(res, 200, list.all(fam).map(r => ({ tutorId: r.tutor_id, childId: r.child_id, atualizado: r.atualizado, payload: JSON.parse(r.payload) })));
       }
