@@ -14,6 +14,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const SRC = process.env.SRC_DIR || path.join(__dirname, '..', 'src');
 const APP = process.env.APP_FILE || path.join(__dirname, 'Compasso.html');
 const TLS_CERT = process.env.TLS_CERT, TLS_KEY = process.env.TLS_KEY;
+const HTTPS_PORT = +(process.env.HTTPS_PORT || 0); // porta extra com HTTPS (certificado da própria casa), para ditado por voz e criptografia nativa no celular
 const MAX_BODY = 8 * 1024 * 1024;
 
 // O app servido é sempre o mais recente: montado a partir de src/ quando existe, senão o Compasso.html pronto.
@@ -56,6 +57,32 @@ const list = db.prepare('SELECT tutor_id, child_id, payload, atualizado FROM cam
 const familyId = tok => crypto.createHash('sha256').update('compasso:' + tok.normalize('NFC').trim()).digest('hex');
 
 const proto = TLS_CERT && TLS_KEY ? 'https' : 'http';
+// Certificado autoassinado para a rede de casa, gerado uma vez com openssl e guardado em DATA/tls.
+function httpsHosts() {
+  const hosts = new Set(['localhost']);
+  const ips = new Set(['127.0.0.1']);
+  for (const u of (process.env.PUBLIC_URL || '').split(',')) { try { const h = new URL(u.trim()).hostname; if (h) (/^[\d.]+$/.test(h) ? ips : hosts).add(h); } catch (e) { } }
+  for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) ips.add(a.address);
+  return { hosts: [...hosts], ips: [...ips] };
+}
+function selfSigned() {
+  const dir = path.join(DATA, 'tls'), cert = path.join(dir, 'cert.pem'), key = path.join(dir, 'key.pem'), meta = path.join(dir, 'hosts.json');
+  const { hosts, ips } = httpsHosts(), sig = JSON.stringify({ hosts, ips });
+  if (!(fs.existsSync(cert) && fs.existsSync(key) && fs.existsSync(meta) && fs.readFileSync(meta, 'utf8') === sig)) {
+    fs.mkdirSync(dir, { recursive: true });
+    const san = [...hosts.map(h => 'DNS:' + h), ...ips.map(i => 'IP:' + i)].join(',');
+    require('node:child_process').execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '3650', '-subj', '/CN=Compasso', '-addext', 'subjectAltName=' + san], { stdio: 'ignore' });
+    fs.writeFileSync(meta, sig);
+  }
+  return { cert: fs.readFileSync(cert), key: fs.readFileSync(key) };
+}
+function httpsUrls() {
+  if (!HTTPS_PORT) return [];
+  const { hosts, ips } = httpsHosts(), out = [];
+  const pub = (process.env.PUBLIC_URL || '').split(',').map(u => { try { return new URL(u.trim()).hostname; } catch (e) { return ''; } }).filter(Boolean);
+  for (const h of (pub.length ? pub : (process.env.IN_CONTAINER ? [] : ips.filter(i => i !== '127.0.0.1')))) out.push('https://' + h + ':' + HTTPS_PORT);
+  return out;
+}
 // Endereços para abrir em outros aparelhos. Em container, PUBLIC_URL informa o endereço visto pela rede de casa.
 function lanUrls() {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.split(',').map(s => s.trim()).filter(Boolean);
@@ -86,6 +113,60 @@ function readBody(req) {
   });
 }
 
+/* ---------- Evangelho do dia (busca no Vatican News, com cache em disco, para funcionar depois sem internet) ---------- */
+const EV_DIR = path.join(DATA, 'evangelho');
+const evUrl = d => 'https://www.vaticannews.va/pt/palavra-do-dia/' + d.replaceAll('-', '/') + '.html';
+const ENT = { laquo: '«', raquo: '»', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ordm: 'º', ordf: 'ª' }, ACC = { acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', cedil: '\u0327', uml: '\u0308' };
+const htmlDecode = s => s.replace(/&([a-zA-Z])(acute|grave|circ|tilde|cedil|uml);/g, (m, b, a) => (b + ACC[a]).normalize('NFC')).replace(/&(laquo|raquo|ndash|mdash|hellip|rsquo|lsquo|ldquo|rdquo|ordm|ordf);/g, (m, n) => ENT[n]).replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16))).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+function parseEvangelho(html) {
+  let t = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, ' ').replace(/<\/(p|div|h\d|li|section|article|span)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ');
+  t = htmlDecode(t).replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n');
+  const refRe = /(Mateus|Marcos|Lucas|João)\s+(\d+)\s*[,.]\s*(\d[\d\-–—.,\sab]*\d[ab]?|\d)/g;
+  const clean = s => s.replace(/[–—]/g, '-').replace(/\s+/g, ' ').replace(/\s*([,.\-])\s*/g, '$1').trim();
+  const h = /Proclamação do Evangelho de Jesus Cristo segundo\s+(Mateus|Marcos|Lucas|João)/i.exec(t);
+  let ref = null, texto = '';
+  if (h) {
+    const before = t.slice(Math.max(0, h.index - 500), h.index), after = t.slice(h.index, h.index + 400);
+    let last = null, m; refRe.lastIndex = 0; while ((m = refRe.exec(before))) last = m;
+    if (!last) { refRe.lastIndex = 0; last = refRe.exec(after); }
+    if (last) ref = clean(last[1] + ' ' + last[2] + ',' + last[3]);
+    const rest = t.slice(h.index), end = /\n\s*(Palavra da Salvação|Palavra do Senhor)/i.exec(rest);
+    const lines = rest.slice(0, end ? end.index : 3000).split('\n').slice(1).map(s => s.trim()).filter(s => s && !/^(Glória a vós|Aleluia)/i.test(s) && !/^(Mateus|Marcos|Lucas|João)\s+\d/.test(s));
+    texto = lines.join('\n');
+  }
+  if (!ref) { const k = t.search(/Evangelho do Dia/i); if (k >= 0) { refRe.lastIndex = 0; const m = refRe.exec(t.slice(k, k + 1200)); if (m) ref = clean(m[1] + ' ' + m[2] + ',' + m[3]); } }
+  if (!ref) return null;
+  if (texto.length < 60) texto = '';
+  return { ref, texto };
+}
+const evInflight = new Map();
+async function evangelhoDe(date) {
+  const f = path.join(EV_DIR, date + '.json');
+  if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
+  if (evInflight.has(date)) return evInflight.get(date);
+  const p = (async () => {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 9000);
+    try {
+      const r = await fetch(evUrl(date), { signal: ac.signal, headers: { 'User-Agent': 'Compasso/1.0 (app local da familia)', 'Accept-Language': 'pt-BR' } });
+      if (!r.ok) throw new Error('a fonte respondeu ' + r.status);
+      const j = parseEvangelho(await r.text()); if (!j) throw new Error('não consegui ler a página da fonte');
+      j.data = date; j.fonte = evUrl(date);
+      fs.mkdirSync(EV_DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(j));
+      return j;
+    } finally { clearTimeout(to); evInflight.delete(date); }
+  })();
+  evInflight.set(date, p); return p;
+}
+const isoLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+async function prefetchEvangelho() { // hoje e os próximos 14 dias, devagar, para continuar funcionando sem internet
+  for (let i = 0; i < 15; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    try { await evangelhoDe(isoLocal(d)); } catch (e) { if (i === 0) console.log('Evangelho do dia: ' + e.message); break; }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+setTimeout(prefetchEvangelho, 5000); setInterval(prefetchEvangelho, 6 * 3600e3).unref?.();
+
 async function handler(req, res) {
   const url = new URL(req.url, 'http://x');
   try {
@@ -96,7 +177,13 @@ async function handler(req, res) {
     if (url.pathname === '/icon-maskable.svg') return send(res, 200, ICON(512, true), 'image/svg+xml', { 'Cache-Control': 'max-age=86400' });
     if (url.pathname === '/favicon.ico') return send(res, 200, ICON(64, false), 'image/svg+xml');
     if (url.pathname === '/api/ping') return send(res, 200, { app: 'compasso', v: 1 });
-    if (url.pathname === '/api/info') return send(res, 200, { app: 'compasso', v: 1, enderecos: lanUrls(), https: proto === 'https' });
+    if (url.pathname === '/api/info') return send(res, 200, { app: 'compasso', v: 1, enderecos: lanUrls(), enderecosHttps: httpsUrls(), https: proto === 'https' || !!req.socket.encrypted });
+    if (url.pathname === '/api/evangelho' && req.method === 'GET') {
+      const dt = url.searchParams.get('data') || '';
+      const t0 = /^\d{4}-\d{2}-\d{2}$/.test(dt) ? Date.parse(dt + 'T12:00:00') : NaN;
+      if (isNaN(t0) || Math.abs(t0 - Date.now()) > 400 * 864e5) return send(res, 400, { erro: 'Data inválida.' });
+      try { return send(res, 200, await evangelhoDe(dt)); } catch (e) { return send(res, 502, { erro: e.message || 'sem acesso à fonte' }); }
+    }
     if (url.pathname === '/api/caminhos') {
       const tok = req.headers['x-compasso-familia'] || '';
       if (tok.length < 8) return send(res, 401, { erro: 'Palavra da família ausente ou curta.' });
@@ -131,3 +218,9 @@ server.listen(PORT, HOST, () => {
   for (const u of urls) console.log(`  Na rede de casa:  ${u}`);
   if (!urls.length) console.log('  Na rede de casa:  use o IP deste computador na porta ' + PORT + ' (defina PUBLIC_URL para o app mostrá-lo)');
 });
+if (HTTPS_PORT && proto !== 'https') {
+  try {
+    const c = selfSigned();
+    https.createServer(c, handler).listen(HTTPS_PORT, HOST, () => console.log('  HTTPS (certificado da casa): porta ' + HTTPS_PORT + (httpsUrls().length ? '  ' + httpsUrls().join('  ') : '')));
+  } catch (e) { console.log('HTTPS não iniciado (precisa do openssl):', e.message); }
+}

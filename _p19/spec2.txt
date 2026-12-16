@@ -1,0 +1,114 @@
+@@FIND
+function currentPlan(c) {
+  const ws = weekStart(), k = planKey(c, ws);
+@@REPL
+function currentPlan(c) {
+  const ws = weekStart(), k = planKey(c, ws);
+  if (sonoSync(c) && S.plans[k] && !S.plans[k].metas.some(m => m.acoes.some(a => a.feito.length))) delete S.plans[k];
+@@END
+@@FIND
+  const sp = c.sono?.ativo ? sonoPassoAtual(c) : null,
+@@REPL
+  const prep = sonoPreparo(c);
+  if (prep) metas.push({ id: uid(), tipo: 'sono', titulo: `Preparação: ${SONO_METODOS[c.sono.metodo].nome.toLowerCase()}, em ${prep.dias} ${prep.dias === 1 ? 'dia' : 'dias'}`, modulo: 'sono', dica: prep.t + '. ' + prep.prazo, acoes: acoes(prep.a) });
+  const sp = c.sono?.ativo ? sonoPassoAtual(c) : null,
+@@END
+@@FIND
+  if (m.tipo === 'sono') { const c = child(), M = SONO_METODOS[c?.sono?.metodo], sp = c && sonoPassoAtual(c);
+@@REPL
+  if (m.tipo === 'sono' && m.titulo.startsWith('Preparação')) { const c = child(), pr = c && sonoPreparo(c); if (pr) return { pr: 'unidade', passos: [SONO_METODOS[c.sono.metodo].resumo, ...pr.a], porque: 'chegar à data escolhida com a base pronta torna o método bem mais leve para todos.' }; }
+  if (m.tipo === 'sono') { const c = child(), M = SONO_METODOS[c?.sono?.metodo], sp = c && sonoPassoAtual(c);
+@@END
+@@FIND
+    ${c.sono?.ativo ? noiteCard(c, true) : ''}
+@@REPL
+    ${c.sono?.ativo || sonoPreparo(c) ? sonoCardInicio(c) : ''}
+@@END
+@@FIND
+  const L = (c.sonoLog || []).filter(x => !c.sono?.inicio || x.data >= c.sono.inicio).sort((a, b) => a.data.localeCompare(b.data));
+@@REPL
+  const marco = c.sono?.inicio || c.sono?.planejado, L = (c.sonoLog || []).filter(x => !marco || x.data >= addD(marco, -14)).sort((a, b) => a.data.localeCompare(b.data));
+@@END
+@@FIND
+  { const m4 = c.nascimento ? ageMonths(c.nascimento) : -1; if (!c.sono && m4 >= 0 && m4 < 48)
+@@REPL
+  if (c.sono && !c.sono.ativo && !c.sono.planejado) pend.push(['#sono', `Escolham quando começar: ${SONO_METODOS[c.sono.metodo].nome.toLowerCase()}`, 'Marcar a data no calendário dá tempo de preparar a base antes.']);
+  { const m4 = c.nascimento ? ageMonths(c.nascimento) : -1; if (!c.sono && m4 >= 0 && m4 < 48)
+@@END
+@@FIND
+function sonoTend(c) {
+@@REPL
+const addD = (s, n) => { const d = parseLocal(s); d.setDate(d.getDate() + n); return localDate(d); };
+const diasAte = s => Math.round((parseLocal(s) - parseLocal(localDate())) / 864e5);
+function sonoSync(c) {
+  const s = c.sono; if (!s || s.ativo || !s.planejado || s.planejado > localDate()) return false;
+  s.ativo = true; s.inicio = localDate(); s.planejado = null; s.atualizado = now(); c.atualizado = now(); save(); return true;
+}
+const PREP_EXTRA = { cadeira: 'Deixar a cadeira pronta ao lado da cama e a luz de presença no lugar', intervalos: 'Combinar por escrito os intervalos e usar um relógio ou temporizador', volta: 'Montar com a criança o quadro de estrelas e escolher a luz de presença', hora: 'Anotar por 3 dias a hora em que a criança realmente adormece', retirada: 'Anotar por 3 dias como a criança adormece, para saber de onde partir', pegar: 'Anotar por 3 dias como a criança adormece, para saber de onde partir', ritmo: 'Escolher o horário de deitar e o ritual, e escrever para os dois' };
+function sonoPreparo(c) {
+  const s = c.sono; if (!s || s.ativo || !s.planejado) return null;
+  const dias = diasAte(s.planejado); if (dias <= 0) return null;
+  const tier = dias >= 14 ? 0 : dias >= 7 ? 1 : 2;
+  const B = [
+    { t: 'Base: o ritmo do dia', a: ['Acordar sempre no mesmo horário e começar o dia com luz natural', 'Observar os sinais de sono e respeitar as janelas acordado da idade', 'Anotar as noites no Compasso: serve de comparação depois'] },
+    { t: 'Ritual e ambiente', a: ['Ritual de 20 minutos, sempre na mesma ordem (banho, pijama, canção, oração)', 'Quarto escuro e tranquilo, sempre do mesmo jeito', 'Acima de 12 meses, apresentar um objeto de apego; antes disso, nada solto no berço'] },
+    { t: 'Os últimos dias', a: [`Ler juntos o guia: ${SONO_METODOS[s.metodo].nome}`, 'Combinar quem faz o quê nas primeiras noites e como se revezam', PREP_EXTRA[s.metodo]] }][tier];
+  const prazo = dias < 3 ? 'O prazo é curto, então vamos ao essencial. Se der, adiem alguns dias.' : dias < 7 ? 'Preparo curto: o essencial antes da data.' : dias < 14 ? 'Cerca de 1 semana de preparo.' : 'Preparo completo: a base fica pronta antes de começar.';
+  const a = dias < 3 ? B.a.slice(1) : B.a;
+  return { dias, tier, t: B.t, a, prazo };
+}
+function sonoCardInicio(c) {
+  const s = c.sono, pr = sonoPreparo(c);
+  return pr ? `<a class="next" href="#sono"><span class="kick">Método de sono em preparação</span><b>Faltam ${pr.dias} ${pr.dias === 1 ? 'dia' : 'dias'} para ${esc(SONO_METODOS[s.metodo].nome.toLowerCase())}</b><span class="d">${esc(pr.t)}. ${esc(pr.prazo)}</span><span class="go">Ver a preparação ›</span></a>${noiteCard(c)}` : noiteCard(c, true);
+}
+function sonoTend(c) {
+@@END
+@@FIND
+  ${!s.ativo ? `<button class="big" data-act="sonostart">Começar hoje</button><p class="mute" style="text-align:center"><small>O plano da semana passa a seguir este método.</small></p>` : ''}
+@@REPL
+  ${!s.ativo ? sonoAgenda(c) + (s.planejado ? noiteCard(c) : '') : ''}
+@@END
+@@FIND
+let sq = null;
+@@REPL
+function sonoAgenda(c) {
+  const s = c.sono, pr = sonoPreparo(c), hoje = localDate(), q = (n, t) => `<button type="button" class="ghost" data-act="sonoem" data-d="${n}">${t}</button>`;
+  return `<h2 class="sec">Quando vocês querem começar?</h2><div class="card" style="margin-top:0">
+  ${pr ? `<p style="margin-top:0;font-size:19px"><b>${esc(fmtDate(s.planejado))}</b> · faltam ${pr.dias} ${pr.dias === 1 ? 'dia' : 'dias'}</p><p>${esc(pr.prazo)} Até lá o plano da semana traz a preparação, e a data entra no calendário do celular se vocês quiserem.</p>
+  <div class="note"><b>${esc(pr.t)}</b><ol class="steps">${pr.a.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+  <p class="mute" style="margin:0 0 12px"><small>Anotem as noites desde já: o que vocês anotam antes de começar vira a base para ver a melhora.</small></p>` : `<p class="mute" style="margin-top:0">Marcar uma data dá tempo de preparar a base: ritmo do dia, ritual e acordo do casal. Com 2 semanas ou mais, vocês começam com tudo pronto.</p>`}
+  <form data-form="sonodata"><label for="sd">Data de início</label><input id="sd" type="date" name="data" min="${hoje}" value="${esc(s.planejado || '')}" required><p></p><button type="submit">${s.planejado ? 'Mudar a data' : 'Marcar no calendário'}</button></form>
+  <p class="mute" style="margin:14px 0 8px"><small>Ou escolha rápido</small></p><div class="chips">${q(7, 'Em 1 semana')}${q(14, 'Em 2 semanas')}${q(30, 'Em 1 mês')}</div>
+  <p style="margin:14px 0 0"><button class="big" data-act="sonostart">Começar hoje</button></p>
+  ${s.planejado ? '<p style="text-align:center;margin:12px 0 0"><button class="link" data-act="sonoics">Adicionar ao calendário do celular</button> · <button class="link" data-act="sonolimpa">Tirar a data</button></p>' : ''}</div>`;
+}
+let sq = null;
+@@END
+@@FIND
+  sonostart: () => { const c = child(); c.sono.ativo = true; c.sono.inicio = localDate();
+@@REPL
+  sonoem: el => { agendaSono(child(), addD(localDate(), +el.dataset.d)); },
+  sonolimpa: () => { const c = child(); c.sono.planejado = null; c.sono.atualizado = now(); c.atualizado = now(); save(); refazPlano(c); render(); toast('Data retirada.'); },
+  sonoics: () => {
+    const c = child(), d = c.sono?.planejado; if (!d) return; const x = d.replace(/-/g, ''), nome = SONO_METODOS[c.sono.metodo].nome;
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Compasso//PT', 'BEGIN:VEVENT', 'UID:compasso-sono-' + c.id + '-' + x + '@compasso', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART;VALUE=DATE:' + x, 'DTEND;VALUE=DATE:' + addD(d, 1).replace(/-/g, ''), 'SUMMARY:Começar o método de sono: ' + nome + ' (' + c.nome + ')', 'DESCRIPTION:Abra o Compasso para ver a preparação e o passo a passo.', 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:Amanhã começa o método de sono', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'compasso-sono.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); } catch (e) { toast('Não foi possível gerar o arquivo.'); }
+  },
+  sonostart: () => { const c = child(); c.sono.ativo = true; c.sono.inicio = localDate(); c.sono.planejado = null;
+@@END
+@@FIND
+  sonho: fd => {
+@@REPL
+  sonodata: fd => { const d = fd.get('data'); if (!d) return; agendaSono(child(), d); },
+  sonho: fd => {
+@@END
+@@FIND
+function refazPlano(c) {
+@@REPL
+function agendaSono(c, d) {
+  if (d < localDate()) { toast('Escolha uma data a partir de hoje.'); return; }
+  if (d === localDate()) { actions.sonostart(); return; }
+  c.sono.planejado = d; c.sono.atualizado = now(); c.atualizado = now(); save(); refazPlano(c); render(); toast('Data marcada: ' + fmtDate(d) + '.');
+}
+function refazPlano(c) {
+@@END

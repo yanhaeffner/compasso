@@ -6,6 +6,7 @@ services:
     container_name: compasso
     ports:
       - "1112:1112"
+      - "1113:1113"   # HTTPS da casa (ditado por voz e envio por arquivo no celular)
     environment:
       # Endereço do computador na rede de casa, para o app mostrar aos outros aparelhos.
       # Ex.: PUBLIC_URL=http://192.168.0.10:1112

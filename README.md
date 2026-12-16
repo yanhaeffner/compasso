@@ -27,9 +27,16 @@ O app aberto pelo servidor já reconhece o endereço e mostra em *Mais* o link p
 Os dados ficam no volume Docker `compasso-dados` (arquivo `compasso.db`), com histórico de até uma versão por hora.
 O servidor monta o app a partir de `src/` a cada acesso, então ele sempre serve a versão mais recente.
 
-HTTPS (opcional): gere certificados (por exemplo com `mkcert`) e defina `TLS_CERT` e `TLS_KEY`
+HTTPS da casa (automático no Docker): além de `http://IP:1112`, o servidor abre `https://IP:1113` com um certificado próprio, gerado na primeira vez e guardado no volume.
+Nesse endereço o navegador libera o **ditado por voz** (🎤 nos campos de texto) e a criptografia nativa. Na primeira visita, o navegador avisa que o certificado não é de uma autoridade conhecida:
+toque em "Avançado" e continue (ou instale o `cert.pem` do volume nos aparelhos). Cada endereço (http e https) guarda os dados do navegador separadamente; use a palavra da família para trazer tudo do servidor.
+Se o IP da casa mudar, informe-o em `PUBLIC_URL` e reinicie: o certificado é refeito.
+
+HTTPS próprio (opcional): gere certificados (por exemplo com `mkcert`) e defina `TLS_CERT` e `TLS_KEY`
 (veja os comentários no `docker-compose.yml`). Sem HTTPS, pela rede, o navegador do celular não libera a criptografia
 do envio por arquivo; a sincronização pelo servidor funciona normalmente.
+
+Evangelho do dia: o servidor busca a leitura do dia (Vatican News, página `palavra-do-dia`) e guarda 15 dias em `/data/evangelho`, então continua funcionando sem internet. Abrindo o `Compasso.html` direto no navegador, sem servidor, o app só sugere uma passagem para meditar e avisa que não é a da Missa.
 
 ## Estrutura do código
 
