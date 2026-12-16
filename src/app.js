@@ -1,4 +1,5 @@
 {
+async function erroSrv(r) { try { const j = await r.json(); if (j && j.erro) return j.erro; } catch (e) { } return 'servidor respondeu ' + r.status; }
 /* ================= Compasso — lógica ================= */
 const KEY = 'compasso.v1';
 const $ = s => document.querySelector(s);
@@ -169,9 +170,9 @@ async function syncNow(manual) {
     const base = cfg.url.replace(/\/+$/, ''), h = { 'Content-Type': 'application/json', 'X-Compasso-Familia': cfg.token };
     for (const c of S.children) {
       const r = await fetch(base + '/api/caminhos', { method: 'POST', headers: h, body: JSON.stringify({ tutorId: S.me.id, childId: c.id, payload: buildShare(c) }) });
-      if (!r.ok) throw new Error('servidor respondeu ' + r.status);
+      if (!r.ok) throw new Error(await erroSrv(r));
     }
-    const r = await fetch(base + '/api/caminhos', { headers: h }); if (!r.ok) throw new Error('servidor respondeu ' + r.status);
+    const r = await fetch(base + '/api/caminhos', { headers: h }); if (!r.ok) throw new Error(await erroSrv(r));
     const rows = await r.json(); const cur = S.current; let n = 0;
     for (const row of rows) if (row.tutorId !== S.me.id) { mergeShare(row.payload); n++; }
     S.current = cur || S.current; cfg.ultimo = now(); cfg.erro = ''; saveRaw();
@@ -1123,7 +1124,7 @@ routes.compartilhar = () => {
     <p>Se vocês rodam o servidor do Compasso em casa (um container no computador ou num mini servidor), os aparelhos sincronizam sozinhos pela rede de casa e tudo fica guardado num banco de dados.</p>
     <form data-form="sync">
       <label for="su">Endereço do servidor</label><input id="su" name="url" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(syncCfg().url)}">
-      <label for="st">Palavra da família <small class="mute">(a mesma em todos os aparelhos; mínimo 8 letras)</small></label><input id="st" name="token" autocomplete="off" autocapitalize="none" value="${esc(syncCfg().token)}">
+      <label for="st">Palavra da família <small class="mute">(a mesma em todos os aparelhos; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" autocomplete="off" autocapitalize="none" value="${esc(syncCfg().token)}">
       <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
       <div class="row"><button type="submit">Salvar e sincronizar</button>${syncCfg().url ? '<button type="button" class="ghost" data-act="syncnow">Sincronizar agora</button>' : ''}</div>
     </form>
@@ -1586,7 +1587,7 @@ const actions = {
     el.disabled = true; el.textContent = 'Buscando…';
     try {
       const r = await fetch(url + '/api/caminhos', { headers: { 'X-Compasso-Familia': token } });
-      if (!r.ok) throw new Error('servidor respondeu ' + r.status);
+      if (!r.ok) throw new Error(await erroSrv(r));
       const rows = await r.json(); const seen = {};
       for (const row of rows) { const d = row.payload?.de; if (d?.id && !seen[d.id]) seen[d.id] = d; }
       welcomeSrv = { url, token, rows, tutores: Object.values(seen), detected: welcomeSrv.detected };
