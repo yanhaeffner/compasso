@@ -1264,12 +1264,12 @@ async function syncNow(manual) {
   try {
     const base = cfg.url.replace(/\/+$/, ''), h = { 'Content-Type': 'application/json', 'X-Compasso-Familia': cfg.token };
     for (const c of S.children) {
-      const r = await fetch(base + '/api/caminhos', { method: 'POST', headers: h, body: JSON.stringify({ tutorId: S.me.id, childId: c.id, payload: buildShare(c) }) });
+      const r = await fetch(base + '/api/caminhos', { method: 'POST', headers: h, body: JSON.stringify({ tutorId: S.me.id, childId: c.id, payload: await cifrarSync(buildShare(c), cfg.token) }) });
       if (!r.ok) throw new Error(await erroSrv(r));
     }
     const r = await fetch(base + '/api/caminhos', { headers: h }); if (!r.ok) throw new Error(await erroSrv(r));
     const rows = await r.json(); const cur = S.current; let n = 0;
-    for (const row of rows) if (row.tutorId !== S.me.id) { mergeShare(row.payload); n++; }
+    for (const row of rows) if (row.tutorId !== S.me.id) { try { mergeShare(await abrirSync(row.payload, cfg.token)); n++; } catch (e) { } }
     S.current = cur || S.current; cfg.ultimo = now(); cfg.erro = ''; saveRaw();
     if (manual) toast(n ? `Sincronizado com ${n} caminho(s) de outros responsáveis.` : 'Sincronizado.');
     render();
@@ -1307,6 +1307,9 @@ async function decrypt(text, pass) {
   catch (e) { const err = new Error('Palavra-passe incorreta.'); err.name = 'OperationError'; throw err; }
   return JSON.parse(new TextDecoder().decode(plain));
 }
+/* Sincronização: o servidor só guarda o conteúdo cifrado (AES-GCM, chave derivada da palavra da família). */
+const cifrarSync = async (obj, tok) => ({ tipo: 'compasso-caminho', cifrado: await encrypt(obj, tok) });
+const abrirSync = async (p, tok) => (p && p.cifrado) ? decrypt(p.cifrado, tok) : p;
 const newPass = () => { const r = crypto.getRandomValues(new Uint32Array(4)); const w = i => PALAVRAS_SENHA[r[i] % PALAVRAS_SENHA.length]; return `${w(0)}-${w(1)}-${w(2)}-${r[3] % 90 + 10}`; };
 
 function buildShare(c) {
@@ -2684,7 +2687,7 @@ const actions = {
       const r = await fetch(url + '/api/caminhos', { headers: { 'X-Compasso-Familia': token } });
       if (!r.ok) throw new Error(await erroSrv(r));
       const rows = await r.json(); const seen = {};
-      for (const row of rows) { const d = row.payload?.de; if (d?.id && !seen[d.id]) seen[d.id] = d; }
+      for (const row of rows) { try { row.payload = await abrirSync(row.payload, token); } catch (e) { continue; } const d = row.payload?.de; if (d?.id && !seen[d.id]) seen[d.id] = d; }
       welcomeSrv = { url, token, rows, tutores: Object.values(seen), detected: welcomeSrv.detected };
     } catch (e) { toast('Não foi possível falar com o servidor: ' + (e.message || 'falha de conexão')); }
     render();

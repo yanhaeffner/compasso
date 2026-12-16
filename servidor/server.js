@@ -20,6 +20,7 @@ const MAX_BODY = 8 * 1024 * 1024;
 const HOSTED = process.env.HOSTED === '1';
 const MIN_TOKEN = +(process.env.MIN_TOKEN || (HOSTED ? 12 : 8));
 const PEPPER = process.env.FAMILY_PEPPER || ''; // segredo do servidor; guardar bem (veja DEPLOY.md)
+if (HOSTED && PEPPER.length < 16) { console.error('Modo hospedado exige FAMILY_PEPPER (16+ caracteres). Veja DEPLOY.md.'); process.exit(1); }
 const BACKUP_KEEP = +(process.env.BACKUP_KEEP || 14);
 const BACKUP_EVERY_H = +(process.env.BACKUP_EVERY_H || 6);
 

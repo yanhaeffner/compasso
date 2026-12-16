@@ -1,7 +1,7 @@
 # Publicar o Compasso no Fly.io
 
 Custo aproximado: poucos dólares por mês (uma máquina pequena + 1 GB de disco). A máquina dorme quando ninguém usa.
-Os dados são de criança, então o servidor hospedado já vem com: palavra da família de no mínimo 12 caracteres,
+Os dados são de criança. O app cifra tudo no aparelho antes de enviar (o servidor só guarda texto embaralhado). O servidor hospedado ainda traz: palavra da família de no mínimo 12 caracteres,
 limite de tentativas, HTTPS obrigatório, hash lento (scrypt) com segredo do servidor e backup automático.
 
 ## Uma vez só
