@@ -17,11 +17,11 @@ limite de tentativas, HTTPS obrigatório, hash lento (scrypt) com segredo do ser
    ```bash
    fly volumes create compasso_dados --region gru --size 1
    ```
-5. Defina o segredo do servidor. **Anote em lugar seguro**: se for perdido, as famílias não conseguem mais entrar.
+5. Defina o segredo do servidor. **Anote o valor em lugar seguro** (gerenciador de senhas): se for perdido, as famílias não conseguem mais entrar.
    ```bash
-   fly secrets set FAMILY_PEPPER="$(openssl rand -hex 32)" --stage
+   openssl rand -hex 32          # copie o resultado
+   fly secrets set FAMILY_PEPPER=COLE_AQUI --stage
    ```
-   (para ver o valor depois, gere-o antes: `openssl rand -hex 32`, copie, e use `fly secrets set FAMILY_PEPPER=...`)
 6. Publique:
    ```bash
    fly deploy
