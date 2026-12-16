@@ -1262,7 +1262,7 @@ async function syncNow(manual) {
   const cfg = syncCfg(); if (!cfg.url || !cfg.token || !S.me || syncing) return;
   syncing = true;
   try {
-    const base = cfg.url.replace(/\/+$/, ''), h = { 'Content-Type': 'application/json', 'X-Compasso-Familia': cfg.token };
+    const base = cfg.url.replace(/\/+$/, ''), h = { 'Content-Type': 'application/json', 'X-Compasso-Familia': await authToken(base, cfg.token) };
     for (const c of S.children) {
       const r = await fetch(base + '/api/caminhos', { method: 'POST', headers: h, body: JSON.stringify({ tutorId: S.me.id, childId: c.id, payload: await cifrarSync(buildShare(c), cfg.token) }) });
       if (!r.ok) throw new Error(await erroSrv(r));
@@ -1310,6 +1310,21 @@ async function decrypt(text, pass) {
 /* Sincronização: o servidor só guarda o conteúdo cifrado (AES-GCM, chave derivada da palavra da família). */
 const cifrarSync = async (obj, tok) => ({ tipo: 'compasso-caminho', cifrado: await encrypt(obj, tok) });
 const abrirSync = async (p, tok) => (p && p.cifrado) ? decrypt(p.cifrado, tok) : p;
+/* Servidor hospedado: ele nunca recebe a palavra, só um código derivado dela (PBKDF2, sal próprio). */
+const authCache = new Map();
+async function authToken(url, tok) {
+  const k = url + '|' + tok; if (authCache.has(k)) return authCache.get(k);
+  let v = tok;
+  try {
+    const j = await (await fetch(url.replace(/\/+$/, '') + '/api/info')).json();
+    if (j.codigoDerivado) {
+      if (tok.normalize('NFC').trim().length < 12) throw new Error('Na internet, a palavra da família precisa ter pelo menos 12 caracteres.');
+      if (new Set(tok.toLowerCase()).size < 5) throw new Error('Na internet, a palavra da família precisa ter pelo menos 12 caracteres e não ser previsível.');
+      v = 'v2.' + [...await deriveKey(tok, new TextEncoder().encode('compasso-auth-v2'))].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) { if (/12 caracteres/.test(e.message)) throw e; }
+  authCache.set(k, v); return v;
+}
 const newPass = () => { const r = crypto.getRandomValues(new Uint32Array(4)); const w = i => PALAVRAS_SENHA[r[i] % PALAVRAS_SENHA.length]; return `${w(0)}-${w(1)}-${w(2)}-${r[3] % 90 + 10}`; };
 
 function buildShare(c) {
@@ -2684,7 +2699,7 @@ const actions = {
     if (!url || token.length < 8) { toast('Informe o endereço e a palavra da família (mínimo 8 letras).'); return; }
     el.disabled = true; el.textContent = 'Buscando…';
     try {
-      const r = await fetch(url + '/api/caminhos', { headers: { 'X-Compasso-Familia': token } });
+      const r = await fetch(url + '/api/caminhos', { headers: { 'X-Compasso-Familia': await authToken(url, token) } });
       if (!r.ok) throw new Error(await erroSrv(r));
       const rows = await r.json(); const seen = {};
       for (const row of rows) { try { row.payload = await abrirSync(row.payload, token); } catch (e) { continue; } const d = row.payload?.de; if (d?.id && !seen[d.id]) seen[d.id] = d; }

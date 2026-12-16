@@ -10,7 +10,6 @@ primary_region = "gru"      # São Paulo
   TRUST_PROXY = "1"
   HTTPS_PORT = "0"          # o Fly já entrega o HTTPS
   PORT = "8080"
-  MIN_TOKEN = "12"
 
 [[mounts]]
   source = "compasso_dados"

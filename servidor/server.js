@@ -18,7 +18,6 @@ const HTTPS_PORT = +(process.env.HTTPS_PORT || 0); // porta extra com HTTPS (cer
 const MAX_BODY = 8 * 1024 * 1024;
 // Modo hospedado (internet): palavra forte, limite de tentativas, backups e cabeçalhos de segurança.
 const HOSTED = process.env.HOSTED === '1';
-const MIN_TOKEN = +(process.env.MIN_TOKEN || (HOSTED ? 12 : 8));
 const PEPPER = process.env.FAMILY_PEPPER || ''; // segredo do servidor; guardar bem (veja DEPLOY.md)
 if (HOSTED && PEPPER.length < 16) { console.error('Modo hospedado exige FAMILY_PEPPER (16+ caracteres). Veja DEPLOY.md.'); process.exit(1); }
 const BACKUP_KEEP = +(process.env.BACKUP_KEEP || 14);
@@ -73,14 +72,6 @@ function familyId(tok) {
     famCache.set(t, v);
   }
   return v;
-}
-// Palavra fraca demais para a internet: curta, um só caractere repetido ou sequência óbvia.
-function weakToken(t) {
-  const x = t.normalize('NFC').trim();
-  if (x.length < MIN_TOKEN) return `A palavra da família precisa de pelo menos ${MIN_TOKEN} caracteres.`;
-  if (new Set(x.toLowerCase()).size < 5) return 'A palavra da família é previsível demais. Use uma frase longa que só a família conheça.';
-  if (/^(123456|abcdef|qwerty|senha|password|compasso)/i.test(x) && x.length < 16) return 'A palavra da família é comum demais. Use uma frase longa que só a família conheça.';
-  return null;
 }
 // Conta palavras DISTINTAS desconhecidas por endereço (repetir a mesma, como no sincronismo automático, não conta).
 const novas = new Map();
@@ -245,7 +236,7 @@ async function handler(req, res) {
     if (url.pathname === '/icon-maskable.svg') return send(res, 200, ICON(512, true), 'image/svg+xml', { 'Cache-Control': 'max-age=86400' });
     if (url.pathname === '/favicon.ico') return send(res, 200, ICON(64, false), 'image/svg+xml');
     if (url.pathname === '/api/ping') return send(res, 200, { app: 'compasso', v: 1 });
-    if (url.pathname === '/api/info') return send(res, 200, { app: 'compasso', v: 1, enderecos: lanUrls(), enderecosHttps: httpsUrls(), https: proto === 'https' || !!req.socket.encrypted });
+    if (url.pathname === '/api/info') return send(res, 200, { app: 'compasso', v: 1, codigoDerivado: HOSTED, enderecos: lanUrls(), enderecosHttps: httpsUrls(), https: proto === 'https' || !!req.socket.encrypted });
     if (url.pathname === '/api/evangelho' && req.method === 'GET') {
       const dt = url.searchParams.get('data') || '';
       const t0 = /^\d{4}-\d{2}-\d{2}$/.test(dt) ? Date.parse(dt + 'T12:00:00') : NaN;
@@ -255,8 +246,8 @@ async function handler(req, res) {
     if (url.pathname === '/api/caminhos') {
       const tok = req.headers['x-compasso-familia'] || '';
       if (tok.length < 8) return send(res, 401, { erro: 'Palavra da família ausente ou curta.' });
-      const fraca = HOSTED || tok.trim().length < MIN_TOKEN ? weakToken(tok) : null;
-      if (fraca) return send(res, 401, { erro: fraca });
+      // Hospedado: o app manda só um código derivado ("v2." + 64 hex); a força da palavra é checada no app.
+      if (HOSTED && !/^v2\.[0-9a-f]{64}$/.test(tok)) return send(res, 401, { erro: 'Atualize o Compasso: este servidor só aceita a versão nova do app.' });
       // Tentar palavras diferentes é tentativa de adivinhar: poucas "palavras desconhecidas" por hora e por endereço.
       const fam = familyId(tok);
       if (HOSTED && !famExists.get(fam) && novaPalavraDemais(ip, fam)) return send(res, 429, { erro: 'Muitas tentativas com palavras novas. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
