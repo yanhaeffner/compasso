@@ -1325,6 +1325,17 @@ async function authToken(url, tok) {
   } catch (e) { if (/12 caracteres/.test(e.message)) throw e; }
   authCache.set(k, v); return v;
 }
+/* Regras da palavra da família: 8+ em casa; 12+ e não previsível se o servidor está na internet (modo hospedado). */
+const PALAVRA_MIN = 8, PALAVRA_MIN_NET = 12;
+function palavraErro(tok, hospedado) {
+  const t = (tok || '').normalize('NFC').trim(), min = hospedado ? PALAVRA_MIN_NET : PALAVRA_MIN;
+  if (t.length < min) return `A palavra da família precisa de pelo menos ${min} caracteres${hospedado ? ' (o servidor está na internet)' : ''}. Você digitou ${t.length}.`;
+  if (hospedado && new Set(t.toLowerCase()).size < 5) return 'A palavra da família é previsível demais. Use uma frase longa que só a família conheça.';
+  return '';
+}
+async function servidorNaInternet(url) {
+  try { const j = await (await fetch(url.replace(/\/+$/, '') + '/api/info')).json(); return !!j.codigoDerivado; } catch (e) { return false; }
+}
 const newPass = () => { const r = crypto.getRandomValues(new Uint32Array(4)); const w = i => PALAVRAS_SENHA[r[i] % PALAVRAS_SENHA.length]; return `${w(0)}-${w(1)}-${w(2)}-${r[3] % 90 + 10}`; };
 
 function buildShare(c) {
@@ -1675,7 +1686,7 @@ routes.boasvindas = () => `<main>
   <details class="fold" ${welcomeSrv.url || welcomeSrv.tutores || welcomeSrv.detected ? 'open' : ''}><summary>🏠 Entrar pelo servidor da família</summary><div class="in">
     <p class="mute">Se vocês rodam o servidor do Compasso em casa, traga tudo de lá.</p>
     <label for="wu">Endereço do servidor</label><input id="wu" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(welcomeSrv.url || (/^https?:/.test(location.protocol) && welcomeSrv.detected ? location.origin : ''))}">
-    <label for="wt">Palavra da família</label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
+    <label for="wt">Palavra da família <small class="mute">(mínimo 8 caracteres; 12 se o servidor estiver na internet)</small></label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
     <p></p><button class="ghost" data-act="welcomesrv">Buscar no servidor</button>
     ${welcomeSrv.tutores ? (welcomeSrv.tutores.length ? `<p style="margin-top:16px"><b>Quem é você?</b></p><div class="row">${welcomeSrv.tutores.map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="ghost" data-act="welcomenew">Sou um novo responsável</button></div>` : '<div class="note">O servidor respondeu, mas ainda não há caminhos com essa palavra da família.</div>') : ''}</div></details>
   <div class="note">Recebeu um arquivo <b>.compasso</b> do outro responsável? Primeiro crie seu perfil em “Estou começando”; depois, em Mais › Compartilhar › Receber, abra o arquivo.</div>`}
@@ -2237,7 +2248,7 @@ routes.compartilhar = () => {
     <p>Se vocês rodam o servidor do Compasso em casa (um container no computador ou num mini servidor), os aparelhos sincronizam sozinhos pela rede de casa e tudo fica guardado num banco de dados.</p>
     <form data-form="sync">
       <label for="su">Endereço do servidor</label><input id="su" name="url" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(syncCfg().url)}">
-      <label for="st">Palavra da família <small class="mute">(a mesma em todos os aparelhos; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" autocomplete="off" autocapitalize="none" value="${esc(syncCfg().token)}">
+      <label for="st">Palavra da família <small class="mute">(a mesma em todos os aparelhos; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none" value="${esc(syncCfg().token)}">
       <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
       <div class="row"><button type="submit">Salvar e sincronizar</button>${syncCfg().url ? '<button type="button" class="ghost" data-act="syncnow">Sincronizar agora</button>' : ''}</div>
     </form>
@@ -2696,7 +2707,8 @@ const actions = {
   restorepaste: () => { const t = $('#bkt').value; if (!t.trim()) { toast('Cole o conteúdo da cópia.'); return; } restoreFromText(t); },
   welcomesrv: async el => {
     const url = $('#wu').value.trim().replace(/\/+$/, ''), token = $('#wt').value.trim();
-    if (!url || token.length < 8) { toast('Informe o endereço e a palavra da família (mínimo 8 letras).'); return; }
+    if (!url) { toast('Informe o endereço do servidor.'); return; }
+    { const er = palavraErro(token, await servidorNaInternet(url)); if (er) { toast(er); return; } }
     el.disabled = true; el.textContent = 'Buscando…';
     try {
       const r = await fetch(url + '/api/caminhos', { headers: { 'X-Compasso-Familia': await authToken(url, token) } });
@@ -2768,7 +2780,7 @@ const forms = {
   },
   sonodata: fd => { const d = fd.get('data'); if (!d) return; agendaAlvo(child(), d); },
   sonho: fd => { const c = child(); c.sonho = { texto: (fd.get('texto') || '').trim(), ts: now(), por: S.me.id }; c.atualizado = now(); save(); render(); toast('Salvo.'); },
-  sync: fd => { const t = (fd.get('token') || '').trim(); if (t && t.length < 8) { toast('A palavra da família precisa de pelo menos 8 letras.'); return; } Object.assign(syncCfg(), { url: (fd.get('url') || '').trim(), token: t, auto: !!fd.get('auto') }); saveRaw(); render(); syncNow(true); },
+  sync: async fd => { const t = (fd.get('token') || '').trim(); if (t) { const er = palavraErro(t, await servidorNaInternet((fd.get('url') || '').trim())); if (er) { toast(er); return; } } Object.assign(syncCfg(), { url: (fd.get('url') || '').trim(), token: t, auto: !!fd.get('auto') }); saveRaw(); render(); syncNow(true); },
   aval: (fd, f) => { const pl = S.plans[f.dataset.plan]; pl.avaliacao = Object.assign(pl.avaliacao || { notas: {} }, { funcionou: fd.get('funcionou'), ajustar: fd.get('ajustar'), data: localDate() }); pl.atualizado = now(); save(); render(); toast('Avaliação salva. O próximo plano vai se ajustar.'); }
 };
 document.addEventListener('change', e => { const el = e.target.closest?.('select[data-div]'); if (!el) return; const c = child(); c.divisao = c.divisao || {}; c.divisao[el.dataset.div] = { quem: el.value, ts: now(), por: S.me.id }; save(); toast('Combinado salvo.'); });
