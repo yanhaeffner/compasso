@@ -57,6 +57,28 @@ const upsert = db.prepare(`INSERT INTO caminhos (familia, tutor_id, child_id, pa
   ON CONFLICT (familia, tutor_id, child_id) DO UPDATE SET payload = excluded.payload, atualizado = excluded.atualizado`);
 const hist = db.prepare('INSERT INTO historico (familia, tutor_id, child_id, payload, criado) VALUES (?, ?, ?, ?, ?)');
 const lastHist = db.prepare('SELECT criado FROM historico WHERE familia = ? AND tutor_id = ? AND child_id = ? ORDER BY id DESC LIMIT 1');
+db.exec(`CREATE TABLE IF NOT EXISTS convites (hash TEXT PRIMARY KEY, familia TEXT NOT NULL, expira INTEGER NOT NULL, usado INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS pedidos (id TEXT PRIMARY KEY, familia TEXT NOT NULL, cv_hash TEXT NOT NULL, nome TEXT NOT NULL, pub TEXT NOT NULL,
+  criado INTEGER NOT NULL, estado TEXT NOT NULL DEFAULT 'pendente', blob TEXT);`);
+// Cada família é registrada na criação (palavra gerada pelo app). O identificador (hash) é chave primária: unicidade garantida pelo banco.
+db.exec(`CREATE TABLE IF NOT EXISTS familias (familia TEXT PRIMARY KEY, criada TEXT NOT NULL);
+INSERT OR IGNORE INTO familias (familia, criada) SELECT DISTINCT familia, MIN(atualizado) FROM caminhos GROUP BY familia;`);
+const famCria = db.prepare('INSERT INTO familias (familia, criada) VALUES (?, ?)');
+const famTem = db.prepare('SELECT 1 FROM familias WHERE familia = ?');
+const famConta = db.prepare('SELECT COUNT(*) n FROM familias');
+const MAX_FAMILIAS = +(process.env.MAX_FAMILIAS || (HOSTED ? 500 : 100000));
+const sha = x => crypto.createHash('sha256').update(x).digest('hex');
+const ConviteIns = db.prepare('INSERT OR REPLACE INTO convites (hash, familia, expira, usado) VALUES (?, ?, ?, 0)');
+const ConviteGet = db.prepare('SELECT familia, expira, usado FROM convites WHERE hash = ?');
+const ConviteUso = db.prepare('UPDATE convites SET usado = 1 WHERE hash = ?');
+const ConviteConta = db.prepare('SELECT COUNT(*) n FROM convites WHERE familia = ? AND usado = 0 AND expira > ?');
+const PedIns = db.prepare('INSERT INTO pedidos (id, familia, cv_hash, nome, pub, criado) VALUES (?, ?, ?, ?, ?, ?)');
+const PedGet = db.prepare('SELECT * FROM pedidos WHERE id = ?');
+const PedLista = db.prepare("SELECT id, nome, pub, criado FROM pedidos WHERE familia = ? AND estado = 'pendente' AND criado > ? ORDER BY criado");
+const PedSet = db.prepare('UPDATE pedidos SET estado = ?, blob = ? WHERE id = ? AND familia = ?');
+const PedDel = db.prepare('DELETE FROM pedidos WHERE id = ?');
+const limpar = () => { const t = Date.now(); db.prepare('DELETE FROM convites WHERE expira < ?').run(t - 864e5); db.prepare('DELETE FROM pedidos WHERE criado < ?').run(t - 864e5); };
+limpar(); setInterval(limpar, 3600e3).unref?.();
 const list = db.prepare('SELECT tutor_id, child_id, payload, atualizado FROM caminhos WHERE familia = ?');
 
 // A palavra da família nunca é guardada: só o seu hash identifica o espaço da família.
@@ -83,7 +105,6 @@ function novaPalavraDemais(ip, fam) {
   if (m.size >= 10) return true;
   m.set(fam, now); return false;
 }
-const famExists = db.prepare('SELECT 1 FROM caminhos WHERE familia = ? LIMIT 1');
 
 // Limite de tentativas por endereço (só em memória). Janela deslizante simples.
 const hits = new Map();
@@ -243,18 +264,71 @@ async function handler(req, res) {
       if (isNaN(t0) || Math.abs(t0 - Date.now()) > 400 * 864e5) return send(res, 400, { erro: 'Data inválida.' });
       try { return send(res, 200, await evangelhoDe(dt)); } catch (e) { return send(res, 502, { erro: e.message || 'sem acesso à fonte' }); }
     }
-    if (url.pathname === '/api/caminhos') {
+    // --- Entrada na família com aprovação: o convite NÃO leva a palavra; um responsável precisa permitir ---
+    if (url.pathname === '/api/entrar' || url.pathname.startsWith('/api/entrar/')) {
+      if (HOSTED && limited('entrar:' + ip, 20, 3600e3)) return send(res, 429, { erro: 'Muitas tentativas. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
+      if (req.method === 'POST' && url.pathname === '/api/entrar') {
+        const b = JSON.parse(await readBody(req));
+        const cv = String(b.cv || ''), nome = String(b.nome || '').trim().slice(0, 60), pub = JSON.stringify(b.pub || {});
+        if (cv.length < 16 || !nome || pub.length > 600 || !b.pub?.x || !b.pub?.y) return send(res, 400, { erro: 'Dados inválidos.' });
+        const c = ConviteGet.get(sha(cv));
+        if (!c || c.usado || c.expira < Date.now()) return send(res, 410, { erro: 'Convite inválido, usado ou vencido. Peça um novo.' });
+        ConviteUso.run(sha(cv));
+        const id = crypto.randomBytes(16).toString('hex');
+        PedIns.run(id, c.familia, sha(cv), nome, pub, Date.now());
+        return send(res, 200, { id });
+      }
+      if (req.method === 'GET') {
+        const id = url.pathname.split('/')[3] || '', cv = url.searchParams.get('cv') || '';
+        const r = /^[0-9a-f]{32}$/.test(id) ? PedGet.get(id) : null;
+        if (!r || r.cv_hash !== sha(cv)) return send(res, 404, { erro: 'Pedido não encontrado ou vencido.' });
+        if (r.estado === 'aprovado') { PedDel.run(id); return send(res, 200, { estado: 'aprovado', blob: r.blob }); }
+        if (r.estado === 'recusado') { PedDel.run(id); return send(res, 200, { estado: 'recusado' }); }
+        return send(res, 200, { estado: 'pendente' });
+      }
+    }
+    if (['/api/caminhos', '/api/convites', '/api/pedidos', '/api/familias'].includes(url.pathname) || url.pathname.startsWith('/api/pedidos/')) {
       const tok = req.headers['x-compasso-familia'] || '';
       if (tok.length < 8) return send(res, 401, { erro: 'Palavra da família ausente ou curta.' });
       // Hospedado: o app manda só um código derivado ("v2." + 64 hex); a força da palavra é checada no app.
       if (HOSTED && !/^v2\.[0-9a-f]{64}$/.test(tok)) return send(res, 401, { erro: 'Atualize o Compasso: este servidor só aceita a versão nova do app.' });
       // Tentar palavras diferentes é tentativa de adivinhar: poucas "palavras desconhecidas" por hora e por endereço.
       const fam = familyId(tok);
-      if (HOSTED && !famExists.get(fam) && novaPalavraDemais(ip, fam)) return send(res, 429, { erro: 'Muitas tentativas com palavras novas. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
-      if (req.method === 'GET') {
+      // Criar família: a palavra é gerada pelo app; o banco rejeita palavra repetida (409) e o app gera outra.
+      if (url.pathname === '/api/familias' && req.method === 'POST') {
+        if (HOSTED && limited('criar:' + ip, 5, 3600e3)) return send(res, 429, { erro: 'Muitas famílias criadas deste endereço. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
+        if (famConta.get().n >= MAX_FAMILIAS) return send(res, 503, { erro: 'Este servidor atingiu o limite de famílias.' });
+        try { famCria.run(fam, new Date().toISOString()); } catch (e) { return send(res, 409, { erro: 'Palavra já existe.' }); }
+        return send(res, 201, { ok: true });
+      }
+      if (!famTem.get(fam)) {
+        if (HOSTED && novaPalavraDemais(ip, fam)) return send(res, 429, { erro: 'Muitas tentativas com palavras desconhecidas. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
+        return send(res, 401, { erro: 'Família não encontrada. Crie uma família ou use a palavra de uma família que já existe.', codigo: 'sem-familia' });
+      }
+      // Convites e pedidos: só quem já é da família (tem a palavra) cria convites, vê pedidos e decide.
+      if (url.pathname === '/api/convites' && req.method === 'POST') {
+        const b = JSON.parse(await readBody(req)); const h = String(b.hash || '');
+        if (!/^[0-9a-f]{64}$/.test(h)) return send(res, 400, { erro: 'Dados inválidos.' });
+        if (ConviteConta.get(fam, Date.now()).n >= 10) return send(res, 429, { erro: 'Convites demais em aberto. Aguarde vencerem.' });
+        ConviteIns.run(h, fam, Date.now() + 864e5);
+        return send(res, 200, { ok: true, expira: Date.now() + 864e5 });
+      }
+      if (url.pathname === '/api/pedidos' && req.method === 'GET') {
+        return send(res, 200, PedLista.all(fam, Date.now() - 864e5).map(r => ({ id: r.id, nome: r.nome, pub: JSON.parse(r.pub), criado: r.criado })));
+      }
+      if (url.pathname.startsWith('/api/pedidos/') && req.method === 'POST') {
+        const id = url.pathname.split('/')[3] || '', b = JSON.parse(await readBody(req));
+        const r = /^[0-9a-f]{32}$/.test(id) ? PedGet.get(id) : null;
+        if (!r || r.familia !== fam || r.estado !== 'pendente') return send(res, 404, { erro: 'Pedido não encontrado.' });
+        if (b.acao === 'aprovar') { if (!b.blob || String(b.blob).length > 2000) return send(res, 400, { erro: 'Dados inválidos.' }); PedSet.run('aprovado', String(b.blob), id, fam); }
+        else if (b.acao === 'recusar') PedSet.run('recusado', null, id, fam);
+        else return send(res, 400, { erro: 'Ação inválida.' });
+        return send(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/caminhos' && req.method === 'GET') {
         return send(res, 200, list.all(fam).map(r => ({ tutorId: r.tutor_id, childId: r.child_id, atualizado: r.atualizado, payload: JSON.parse(r.payload) })));
       }
-      if (req.method === 'POST') {
+      if (url.pathname === '/api/caminhos' && req.method === 'POST') {
         const b = JSON.parse(await readBody(req));
         if (!b.tutorId || !b.childId || b.payload?.tipo !== 'compasso-caminho') return send(res, 400, { erro: 'Dados inválidos.' });
         const t = new Date().toISOString(), p = JSON.stringify(b.payload);
