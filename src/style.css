@@ -400,3 +400,19 @@ button.fab:hover{transform:none}
 main{max-width:880px;position:relative;left:112px;padding-bottom:60px}
 .toast{bottom:28px}
 }
+
+/* novo Início */
+.proximo{background:var(--blue);color:var(--blue-ink);border-radius:22px;padding:18px;margin:14px 0}
+.proximo small{color:inherit;opacity:.9;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700}
+.proximo h2{color:inherit;margin:6px 0 14px;font-size:22px;line-height:1.3}
+.proximo .pb{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.proximo button{background:var(--card);color:var(--ink);border-color:var(--card);min-height:46px}
+.proximo button.link{background:none;border:0;color:inherit;text-decoration:underline;padding:0}
+.proximo a{color:inherit}
+.proximo.ok{background:var(--okbg);color:var(--ink)}
+.ring.mini{width:56px;height:56px}.ring.mini::before{inset:6px}.ring.mini b{font-size:14px}
+.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.tile2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.tile2 .te{font-size:22px}.tile2 b{font-size:16px}.tile2 span:last-child{font-size:14px;color:var(--mute)}
+button.bib{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--soft);color:var(--ink);border:0;border-radius:16px;padding:12px 14px;margin:14px 0 0;min-height:0}
+button.bib .e{font-size:28px}button.bib small{display:block;color:var(--mute);font-weight:400;font-size:14px}
