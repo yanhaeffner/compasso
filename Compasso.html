@@ -3208,7 +3208,7 @@ routes.perfil = () => layout(`<h1>Meu perfil</h1><form data-form="me" class="car
 
 /* ================= Roteador e eventos ================= */
 /* --- Aparência: claro, escuro ou automático (por aparelho) --- */
-const temaSalvo = () => { try { return localStorage.getItem('compasso.tema') || 'auto'; } catch (e) { return 'auto'; } };
+const temaSalvo = () => { try { return localStorage.getItem('compasso.tema') || 'claro'; } catch (e) { return 'claro'; } };
 function aplicaTema() { const t = temaSalvo(), r = document.documentElement; if (t === 'claro') r.dataset.theme = 'light'; else if (t === 'escuro') r.dataset.theme = 'dark'; else delete r.dataset.theme; }
 aplicaTema();
 const temaCard = () => { const t = temaSalvo(); return `<h2 class="sec">Aparência</h2><div class="card" style="margin-top:0"><div class="seg segl s3" role="group" aria-label="Tema">${[['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']].map(([k, n]) => `<button type="button" class="${t === k ? 'on' : ''}" data-act="tema" data-v="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div><p class="mute" style="margin:8px 0 0"><small>Automático segue o modo do seu aparelho. Vale só neste aparelho.</small></p></div>`; };
