@@ -2446,6 +2446,24 @@ routes.sono = () => {
 };
 
 /* --- Projeto educativo familiar --- */
+/* --- Frases prontas e arrumar o texto (projeto da família) --- */
+const FRASES = {
+  fm: ['Ser uma família que ama a Deus, se serve com alegria e acolhe quem chega.', 'Educar nossos filhos para a santidade, com amor firme, verdade e muita alegria em casa.', 'Ser uma Igreja doméstica: rezar juntos, perdoar sempre e viver a caridade dentro de casa.', 'Formar filhos livres, generosos e confiantes, que conheçam o amor de Deus pelo nosso exemplo.'],
+  'ap-fe': ['Terço em família aos domingos.', 'Missa todo domingo e nas festas de guarda, juntos.', 'Oração antes das refeições e antes de dormir.', 'Ler o Evangelho do dia e conversar sobre uma virtude.'],
+  'ap-escola': ['Ler com a criança todos os dias, mesmo que por poucos minutos.', 'Escolher uma escola que respeite a nossa fé e o ritmo de cada filho.', 'Incentivar a curiosidade e aceitar o erro como parte do aprender.', 'Acompanhar a escola de perto, com conversa semanal do casal sobre cada filho.'],
+  'ap-telas': ['Sem telas até os 2 anos.', 'Nada de telas nas refeições nem antes de dormir.', 'Telas só em horário combinado e sempre com a família por perto.', 'Pais também guardam o celular quando estão com as crianças.'],
+  'ap-tempo': ['Jantar juntos todos os dias que for possível.', 'Um passeio em família por semana.', 'Cada filho tem 15 minutos só com o pai e com a mãe, todos os dias.', 'Um dia da semana sem compromissos, para descansar e brincar.'],
+  'ap-saude': ['Comer o que a família come, sem pratos separados e sem prêmios com comida.', 'Pouco açúcar, e doces só em ocasiões especiais.', 'Sono em primeiro lugar: horários fixos e ritual para dormir.', 'Consultas e vacinas em dia, e brincar ao ar livre todo dia.'],
+  fv: ['Hospitalidade, simplicidade e gratidão.', 'Verdade sempre, mesmo quando custa.', 'Servir uns aos outros e aos mais necessitados.', 'Alegria e leveza, sem perder a seriedade com o que importa.'],
+  fg: ['Missa todo domingo e confissão regular.', 'Jantar juntos sem telas, ao menos cinco vezes por semana.', 'Rezar o terço em família uma vez por semana.', 'Uma conversa semanal do casal sobre cada filho.'],
+  sn: ['Que seja confiante, aprenda a esperar e goste de rezar conosco.', 'Que durma bem, coma com alegria à mesa e se sinta seguro(a) em casa.', 'Que aprenda a obedecer com confiança e a pedir perdão.', 'Que seja generoso(a) com os irmãos e com quem precisa.']
+};
+const frasesBar = id => FRASES[id] ? `<details class="how frases"><summary>💡 Frases prontas</summary><div class="chips">${FRASES[id].map((t, i) => `<button type="button" class="chipb" data-act="frase" data-for="${id}" data-i="${i}">${esc(t)}</button>`).join('')}</div></details><p style="margin:2px 0 0"><button type="button" class="link" data-act="frasearrumar" data-for="${id}">✨ Arrumar o texto</button></p>` : '';
+function arrumaTexto(t) {
+  t = (t || '').replace(/[ \t]+/g, ' ').replace(/ +([,.;:!?])/g, '$1').replace(/([,.;:!?])(?=[^\s\d"')\]])/g, '$1 ').replace(/ *\n */g, '\n').trim();
+  t = t.replace(/(^|[.!?]\s+|\n)([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase());
+  return t && !/[.!?…]$/.test(t) ? t + '.' : t;
+}
 routes.projeto = () => {
   const f = S.familia, c = child(), sel = f.virtudes || [], ar = f.areas || {}, atual = c ? currentPlan(c).metas.find(m => m.tipo === 'virtude') : null;
   const perg = ['Como queremos que nosso filho se lembre da nossa casa quando for adulto?', 'Quais são as 3 coisas que não negociamos na educação?', 'Em que cada um de nós quer melhorar como pai ou mãe?', 'O que vamos fazer quando discordarmos na frente da criança?', 'Como a fé vai estar presente no dia a dia, e não só no domingo?'];
@@ -2453,15 +2471,15 @@ routes.projeto = () => {
   <p class="lead">O projeto diz para onde vocês querem ir. O plano semanal do Compasso passa a nascer dele: as virtudes que vocês escolhem entram nas metas da semana.</p>
   <details class="how" data-k="proj-perg" ${openState['proj-perg'] ? 'open' : ''}><summary>Perguntas para conversar a dois</summary><ul class="list">${perg.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="font-size:15px">Sentem sem pressa, sem as crianças por perto. Escrevam o que concordarem. Depois cada um pode ajustar aqui.</p></details>
   <form data-form="familia" class="card">
-    <label for="fm">Nossa missão como família</label><textarea id="fm" name="missao" placeholder="Ex.: Ser uma família que ama a Deus, se serve com alegria e acolhe quem chega.">${esc(f.missao)}</textarea>
+    <label for="fm">Nossa missão como família</label><textarea id="fm" name="missao" placeholder="Ex.: Ser uma família que ama a Deus, se serve com alegria e acolhe quem chega.">${esc(f.missao)}</textarea>${frasesBar('fm')}
     <label>Virtudes que queremos cultivar <small class="mute">(até 5)</small></label>
     <div class="chips">${VIRTUDES_FAMILIA.map(([id, nome]) => `<label class="chip"><input type="checkbox" name="virt" value="${id}" ${sel.includes(id) ? 'checked' : ''}><span>${esc(nome)}</span></label>`).join('')}</div>
-    ${AREAS_PROJETO.map(([id, nome, ph]) => `<label for="ap-${id}">${esc(nome)}</label><textarea id="ap-${id}" name="area_${id}" style="min-height:70px" placeholder="${esc(ph)}">${esc(ar[id])}</textarea>`).join('')}
-    <label for="fv">Outros valores</label><textarea id="fv" name="valores" style="min-height:70px" placeholder="Ex.: Hospitalidade, simplicidade.">${esc(f.valores)}</textarea>
-    <label for="fg">Metas deste ano</label><textarea id="fg" name="metas" style="min-height:70px" placeholder="Ex.: Missa todo domingo; jantar juntos sem telas.">${esc(f.metas)}</textarea>
+    ${AREAS_PROJETO.map(([id, nome, ph]) => `<label for="ap-${id}">${esc(nome)}</label><textarea id="ap-${id}" name="area_${id}" style="min-height:70px" placeholder="${esc(ph)}">${esc(ar[id])}</textarea>${frasesBar('ap-' + id)}`).join('')}
+    <label for="fv">Outros valores</label><textarea id="fv" name="valores" style="min-height:70px" placeholder="Ex.: Hospitalidade, simplicidade.">${esc(f.valores)}</textarea>${frasesBar('fv')}
+    <label for="fg">Metas deste ano</label><textarea id="fg" name="metas" style="min-height:70px" placeholder="Ex.: Missa todo domingo; jantar juntos sem telas.">${esc(f.metas)}</textarea>${frasesBar('fg')}
     <p></p><button type="submit">Salvar projeto</button></form>
   ${atual ? `<div class="note"><b>Como o plano usa o projeto:</b> ${sel.length ? 'as virtudes que vocês marcaram se revezam, uma por semana. Esta semana: <b>' + esc(atual.titulo.replace('Virtude da semana: ', '')) + '</b>.' : 'marquem as virtudes acima e o plano da semana passa a seguir elas. Por enquanto, o Compasso escolhe uma virtude própria para a idade.'}</div>` : ''}
-  ${c ? `<h2 class="sec">O que queremos para ${esc(c.nome)}</h2><form data-form="sonho" class="card" style="margin-top:0"><label for="sn">Neste ano, o que mais desejamos para ${esc(c.nome)}?</label><textarea id="sn" name="texto" placeholder="Ex.: Que seja confiante, aprenda a esperar e goste de rezar conosco.">${esc(c.sonho?.texto)}</textarea><p></p><button class="ghost" type="submit">Salvar</button></form>` : ''}
+  ${c ? `<h2 class="sec">O que queremos para ${esc(c.nome)}</h2><form data-form="sonho" class="card" style="margin-top:0"><label for="sn">Neste ano, o que mais desejamos para ${esc(c.nome)}?</label><textarea id="sn" name="texto" placeholder="Ex.: Que seja confiante, aprenda a esperar e goste de rezar conosco.">${esc(c.sonho?.texto)}</textarea>${frasesBar('sn')}<p></p><button class="ghost" type="submit">Salvar</button></form>` : ''}
   ${f.atualizado ? `<p class="mute"><small>Atualizado em ${fmtDate(f.atualizado)}. Revisem a cada 6 meses ou quando chegar um novo filho.</small></p>` : ''}`, 'mais');
 };
 
@@ -3395,6 +3413,11 @@ async function restoreBackup(e) { const f = e.target.files[0]; if (f) restoreFro
 
 document.addEventListener('input', e => { if (e.target.id !== 'rdt') return; regTexto = e.target.value; const n = document.getElementById('rdtipo'); if (n) n.textContent = TIPOS[tipoAuto(regTexto)]; });
 document.addEventListener('click', e => {
+  const fb = e.target.closest('[data-act=frase],[data-act=frasearrumar]');
+  if (fb) { e.preventDefault(); const ta = document.getElementById(fb.dataset.for); if (!ta) return;
+    if (fb.dataset.act === 'frase') { const t = FRASES[fb.dataset.for][+fb.dataset.i], v = ta.value.trim(); ta.value = v ? (/[.!?]$/.test(v) ? v + ' ' : v + '. ') + t : t; toast('Frase adicionada. Você pode editar.'); }
+    else { const n = arrumaTexto(ta.value); toast(n === ta.value ? 'O texto já está arrumado.' : 'Texto arrumado.'); ta.value = n; }
+    ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
   if (el.tagName === 'INPUT' && el.type === 'checkbox') { e.preventDefault(); setTimeout(() => actions[el.dataset.act]?.(el), 0); return; }
   e.preventDefault(); actions[el.dataset.act]?.(el);
