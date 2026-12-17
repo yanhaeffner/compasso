@@ -371,6 +371,7 @@ button.fab .badge{position:absolute;right:-6px;bottom:-4px;min-width:26px;height
 #tour .tour-bg{position:absolute;inset:0}
 #tour .tour-ring{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(15,25,45,.62);border:2px solid var(--gold);pointer-events:none;transition:all .25s}
 #tour .tour-bal{position:fixed;background:var(--card);color:var(--ink);border-radius:16px;padding:16px 18px;box-shadow:0 10px 36px rgba(0,0,0,.35);transition:top .25s,left .25s}
+#tour .tour-bal.centro .tour-seta{display:none}
 #tour .tour-bal.centro{left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px))}
 #tour:has(.centro) .tour-bg{background:rgba(15,25,45,.62)}
 #tour .tour-bal b{font-family:Literata,Georgia,serif;font-size:19px}
@@ -2024,6 +2025,7 @@ routes.inicio = () => {
     <p class="greet">${greeting()}, ${esc(S.me.nome)}</p>
         <div class="card hoje"><div class="row" style="gap:14px"><span class="avatar big" style="background:${corDe(c)}">${esc(inicial(c.nome))}</span><div style="flex:1;min-width:0"><b style="font-size:20px;font-family:Literata,Georgia,serif">${esc(c.nome)}</b><br><small class="mute">${esc(ageLabel(c))} · ${esc(st.curto)}${ct ? ' · ' + esc(tempName(ct)) : ''}</small></div>
       <div class="ring" style="--p:${pct}" role="img" aria-label="${feitosHoje} de ${total} ações de hoje"><b>${feitosHoje}/${total}</b></div></div>
+      <p class="mute" style="margin:6px 0 0;font-size:14px">${feitosHoje} de ${total} ações de hoje</p>
       <div class="days" aria-label="${nDias} dia${nDias === 1 ? '' : 's'} com ação nesta semana">${dias.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}</i>`).join('')}</div>
       ${cuidadosDe(c, 'cuidado').length ? `<p class="mute" style="margin:8px 0 0;font-size:15px"><a href="#equipe" style="color:inherit">⚠️ ${cuidadosDe(c, 'cuidado').length} ${cuidadosDe(c, 'cuidado').length === 1 ? 'cuidado especial' : 'cuidados especiais'}</a></p>` : ''}</div>
     ${gospelCard()}
@@ -2034,7 +2036,8 @@ routes.inicio = () => {
       ${resto.length ? `<p class="mute" style="margin:0 0 8px;font-size:15px">Mais da semana · ${nResto} ${nResto === 1 ? 'ação' : 'ações'}</p>${resto.map(m => metaFold(pl, m, false)).join('')}` : ''}
       ${pend.length > 1 ? `<div class="list-rows" style="margin-top:10px">${pend.slice(1).map(([h, t, d]) => rowLink(h, '✨', t, d)).join('')}</div>` : ''}
     </div></details>` : ''}
-    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a> · <a href="#trilhas">Trilhas</a></p>`, 'inicio');
+    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a></p>
+    <h2 class="sec">Biblioteca</h2><div class="list-rows">${rowLink('#trilhas', '📚', 'Biblioteca', `O que é normal aos ${esc(ageLabel(c))}? Marcos, trilhas e fundamentos`)}</div>`, 'inicio');
 };
 const openState = {};
 function guiaDe(m) {
@@ -2113,7 +2116,7 @@ routes.trilhas = () => {
   const c = child(), st = c ? stageOf(c) : STAGES[1];
   const dest = ['sono', 'frustracao', 'rotina', 'virtudes'].map(id => MODULOS.find(m => m.id === id)).filter(Boolean);
   const outros = MODULOS.filter(m => !dest.includes(m));
-  return layout(`<h1>Trilhas</h1>
+  return layout(`<h1>Biblioteca</h1><p class="mute" style="margin-top:-6px">Para consultar quando quiser: o que é normal em cada idade, as trilhas e os fundamentos.</p>
   <h2 class="sec" style="margin-top:6px">Comece por aqui</h2>
   <div class="grid">${dest.map(m => tile(`#trilha-${m.id}`, emo(m.id), esc(m.nome), esc(m.desc))).join('')}</div>
   <h2 class="sec">Conhecer melhor</h2>
@@ -2128,7 +2131,7 @@ routes.trilha = (id) => {
   const st = STAGES.find(s => s.id === viewStage) || real;
   const k = contentFor(m, st.id), ct = childTemp(c), mt = S.me.temp;
   const sonoTopo = m.id === 'sono' && c && c.nascimento && ageMonths(c.nascimento) >= 0 ? (c.sono ? `<a class="next" href="#sono"><span class="kick">${c.sono.ativo ? 'Método em andamento' : 'Método escolhido'}</span><b>${esc(SONO_METODOS[c.sono.metodo].nome)}</b><span class="d">${c.sono.ativo ? 'Veja o passo desta semana e anote as noites.' : 'Toque para começar ou trocar de método.'}</span><span class="go">Abrir ›</span></a>` : `<a class="next" href="#sono"><span class="kick">Novo</span><b>Qual método de sono combina com vocês?</b><span class="d">Perguntas rápidas e uma indicação feita para ${esc(c.nome)}.</span><span class="go">Descobrir ›</span></a>`) : '';
-  return layout(`<p><a href="#trilhas">‹ Trilhas</a></p><h1>${esc(m.nome)}</h1>${sonoTopo}
+  return layout(`<p><a href="#trilhas">‹ Biblioteca</a></p><h1>${esc(m.nome)}</h1>${sonoTopo}
   <div class="tabs">${STAGES.map(s => `<button class="${s.id === st.id ? 'on' : ''}" data-act="stage" data-stage="${s.id}" data-mod="${m.id}">${esc(s.curto)}${s.id === real.id ? ' ●' : ''}</button>`).join('')}</div>
   ${k ? `<div class="card"><p style="font-size:17px">${esc(k.resumo)}</p>
     ${k.praticas?.length ? `<h3>Na prática</h3><ul class="list">${k.praticas.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -2147,7 +2150,7 @@ routes.marcos = () => {
   const M = MARCOS[st.id], mk = S.marcos[c.id] || {};
   let n = 0, ok = 0;
   const body = M.area.map(([area, items]) => `<h3>${esc(area)}</h3>${items.map((it, i) => { const k = ['rn', 'b1'].includes(st.id) ? `${st.id}|${area}|${i}` : `${st.id}|${area}|${it}`; const on = mk[k]?.v; n++; if (on) ok++; return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-act="marco" data-k="${esc(k)}" ${on ? 'checked' : ''}><span>${esc(it)}${on && mk[k].data ? ` <small>· ${fmtDate(mk[k].data)}</small>` : ''}</span></label>`; }).join('')}`).join('');
-  return layout(`<p><a href="#trilhas">‹ Trilhas</a></p><h1>Marcos do desenvolvimento</h1>
+  return layout(`<p><a href="#trilhas">‹ Biblioteca</a></p><h1>Marcos do desenvolvimento</h1>
   <div class="tabs">${STAGES.filter(s => MARCOS[s.id]).map(s => `<button class="${s.id === st.id ? 'on' : ''}" data-act="stage" data-stage="${s.id}" data-mod="marcos">${esc(s.curto)}${s.id === real.id ? ' ●' : ''}</button>`).join('')}</div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>${esc(M.ate)}</b><span class="pill">${ok} de ${n}</span></div><div class="bar"><i style="width:${n ? ok / n * 100 : 0}%;background:var(--gold)"></i></div>
   ${body}</div>
@@ -2167,7 +2170,7 @@ function tempScreen(who) {
   const intro = who === 'eu'
     ? '<p>Responda pensando em como você <b>normalmente</b> é, não em como gostaria de ser. Não há respostas certas.</p>'
     : `<p>Responda pelo que você <b>observa</b> em ${esc(c.nome)} no dia a dia.</p>${st.id === 'gest' ? '<div class="note">Volte aqui depois que o bebê nascer, por volta dos 4 a 6 meses.</div>' : ['rn', 'b1'].includes(st.id) ? '<div class="note">Em bebês tão pequenos, o temperamento ainda está se revelando. Trate o resultado como uma primeira impressão e refaça aos 6 e aos 12 meses.</div>' : ''}`;
-  let out = `<p><a href="#trilhas">‹ Trilhas</a></p><h1>${who === 'eu' ? 'Seu temperamento' : 'Temperamento de ' + esc(c.nome)}</h1>`;
+  let out = `<p><a href="#trilhas">‹ Biblioteca</a></p><h1>${who === 'eu' ? 'Seu temperamento' : 'Temperamento de ' + esc(c.nome)}</h1>`;
   if (res && quizAns.length === 0) {
     const T = TEMPS[res.primario];
     out += `<div class="card"><span class="tag" style="background:${T.cor}">${esc(tempName(res))}</span> <small class="mute">em ${fmtDate(res.data)}</small>
@@ -2528,7 +2531,7 @@ routes.projeto = () => {
 };
 
 /* --- Fundamentos --- */
-routes.fundamentos = () => layout(`<p><a href="#trilhas">‹ Trilhas</a></p><h1>Fundamentos</h1>
+routes.fundamentos = () => layout(`<p><a href="#trilhas">‹ Biblioteca</a></p><h1>Fundamentos</h1>
   <div class="card"><ul class="list">${FUNDAMENTOS.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
   <h2>Os princípios da educação personalizada</h2>
   ${PRINCIPIOS.map(p => `<div class="card"><h3>${esc(p.nome)}</h3><p>${esc(p.texto)}</p><p class="mute"><small>Pergunta para os pais: ${esc(p.pergunta)}</small></p></div>`).join('')}
@@ -2625,7 +2628,7 @@ routes.mais = () => layout(`<h1>Mais</h1>
   <h2 class="sec">Crianças</h2>
   <div class="list-rows">${rowLink('#crianca', '🧒', 'Dados e cor da criança', 'Nome, data, desafios, retrato e paleta')}${rowLink('#crianca-nova', '➕', 'Cadastrar outra criança', 'Cada filho tem seu próprio caminho')}</div>
   <h2 class="sec">Aprender e ajustar</h2>
-  <div class="list-rows">${rowLink('#fundamentos', '📖', 'Fundamentos', 'Por que o Compasso propõe o que propõe')}<a href="#mais" data-act="retour"><div class="ico" aria-hidden="true">🎈</div><div><b>Rever o tour</b><small>Um passeio rápido pelas telas do Compasso</small></div><span class="chev" aria-hidden="true">›</span></a></div>
+  <div class="list-rows">${rowLink('#trilhas', '📚', 'Biblioteca', 'Trilhas, marcos do desenvolvimento e temperamento')}${rowLink('#fundamentos', '📖', 'Fundamentos', 'Por que o Compasso propõe o que propõe')}<a href="#mais" data-act="retour"><div class="ico" aria-hidden="true">🎈</div><div><b>Rever o tour</b><small>Um passeio rápido pelas telas do Compasso</small></div><span class="chev" aria-hidden="true">›</span></a></div>
   <details class="fold"><summary>📜 Leitura do evangelho e voz</summary><div class="in">
     
     <form data-form="leitura"><label for="lu">Endereço para ler o evangelho</label><input id="lu" name="url" inputmode="url" placeholder="${LEITURA_PADRAO}" value="${esc(S.leitura?.url || '')}"><p></p><button type="submit" class="ghost">Salvar</button></form>
@@ -2994,6 +2997,7 @@ function evolucaoDados(c, ym) {
   if (decor > 0) for (const o of [meu, todos]) { const f = ev + evs.filter(([, r]) => r.virt).length; o.pilar.fe = { f: (o.pilar.fe?.f || 0) + f, e: (o.pilar.fe?.e || 0) + decor * 2 }; o.feito += f; o.esperado += decor * 2; evs.forEach(([dd, r]) => { if (r.lido || r.virt) o.dias.add(dd); }); }
   const noites = (c.sonoLog || []).filter(x => x.data >= de && x.data <= ate).sort((a, b) => a.data.localeCompare(b.data));
   const diario = S.journal.filter(j => j.childId === c.id && j.data >= de && j.data <= ate);
+  const regs = (c.registros || []).filter(x => !x.del && x.data >= de && x.data <= ate);
   const marcos = Object.entries(S.marcos[c.id] || {}).filter(([, v]) => v.v && v.data >= de && v.data <= ate).map(([k]) => marcoLabel(k));
   const projs = []; for (const [id, r] of Object.entries(c.projetos || {})) { const P = PROJETOS.find(x => x.id === id); if (!P) continue; if (r.estado === 'concluido' && r.fim >= de && r.fim <= ate) projs.push('Conquistado: ' + P.fruto); if (r.estado === 'ativo' && r.inicio >= de && r.inicio <= ate && !P.habito) projs.push('Começou: ' + P.nome); }
   if (c.sono?.inicio >= de && c.sono?.inicio <= ate) projs.push('Começou o método de sono');
@@ -3005,7 +3009,7 @@ function evolucaoDados(c, ym) {
   if (c.sono?.ativo) { const tn = sonoTend(c); if (tn.tipo === 'melhora') ins.push({ t: 'ok', x: `Sono melhorando: de ${fx(tn.ini)} para ${fx(tn.fim)} despertares por noite.` }); if (tn.tipo === 'sem') ins.push({ t: 'att', x: 'O sono não melhorou depois de 10 noites. Revejam o método ou falem com o pediatra.' }); }
   if (todos.feito === 0 && decor >= 7 && todos.esperado > decor * 2) ins.push({ t: 'att', x: 'Nenhuma ação marcada neste mês. Comecem pela mais simples do "Para hoje".' });
   const tutores = Object.entries(c.tutores || {}).map(([id, t]) => ({ id, nome: t.nome, eu: id === S.me.id, a: id === S.me.id ? meu : atividade(c, id, de, ate) }));
-  return { de, ate, decor, meu, todos, ev, noites, diario, marcos, projs, ins, tutores };
+  return { de, ate, decor, meu, todos, ev, noites, diario, regs, marcos, projs, ins, tutores };
 }
 function relatorioTexto(c, ym, d) {
   const L = [`Compasso · Relatório de ${mesLabel(ym)}`, `${c.nome} (${ageLabel(c)})`, ''];
@@ -3015,16 +3019,23 @@ function relatorioTexto(c, ym, d) {
   if (d.ins.length) { L.push('', 'Pontos de atenção e destaques:'); d.ins.forEach(i => L.push((i.t === 'ok' ? '+ ' : '! ') + i.x)); }
   return L.join('\n');
 }
+function faltaPadroes(c) {
+  const f = padroes(c).falta, nomes = { birra: 'birras', refeicao: 'refeições', soneca: 'sonecas' }, l = Object.entries(f).map(([k, n]) => `${n} ${nomes[k]}`);
+  return l.length ? `<p class="mute" style="margin:8px 0 0"><small>Para mostrar os padrões (horários, gatilhos), faltam: ${l.join(', ')}.</small></p>` : '';
+}
 routes.evolucao = () => {
   const c = child(); if (!c) return routes.inicio();
   const ym = evMes || mesAtual(), d = evolucaoDados(c, ym), t = d.todos, p = pctDe(t.feito, t.esperado), lt = linhaDoTempo(c);
   const bar = (v, cor) => `<div class="pbar" style="margin:4px 0"><i style="width:${v ?? 0}%;${cor ? 'background:' + cor : ''}"></i></div>`;
   let mesAnt = ''; const tl = lt.slice(0, 40).map(x => { const m = x.d.slice(0, 7), h = m !== mesAnt ? (mesAnt = m, `<h3 class="sec2">${esc(mesLabel(m))}</h3>`) : ''; return `${h}<div class="tle"><span class="te1">${x.e}</span><div><b>${esc(x.t)}</b><br><small class="mute">${esc(fmtDate(x.d))}</small></div></div>`; }).join('');
+  const novaSemana = t.feito === 0 && c.criado && diasEntre(c.criado.slice(0, 10), localDate()) < 7;
   const ns = d.noites.length, h1 = d.noites.slice(0, Math.ceil(ns / 2)), h2 = d.noites.slice(Math.ceil(ns / 2)), av = a => a.length ? a.reduce((s, x) => s + x.desp, 0) / a.length : 0;
   return layout(`<p><a href="#caminho">‹ O caminho</a></p><h1>Evolução de ${esc(c.nome)}</h1>
   <div class="calh noprint" style="margin:0 0 10px;text-transform:none"><button type="button" class="calb" data-act="evmes" data-n="-1" aria-label="Mês anterior">‹</button><b>${esc(mesLabel(ym))}</b><button type="button" class="calb" data-act="evmes" data-n="1" ${ym >= mesAtual() ? 'disabled' : ''} aria-label="Próximo mês">›</button></div>
-  <div class="card"><div class="row sb"><b style="font-size:19px">Constância do mês</b><span class="pill ${p >= 70 ? 'ok' : ''}">${p ?? 0}%</span></div>${bar(p)}
-    <p class="mute" style="margin:6px 0 0">${t.feito} de ${t.esperado} ações · ${t.dias.size} de ${d.decor} dias com ação · Evangelho em ${d.ev} dias${ns ? ` · ${ns} ${ns === 1 ? 'noite anotada' : 'noites anotadas'}` : ''}${d.diario.length ? ` · ${d.diario.length} no diário` : ''}</p></div>
+  <div class="card"><div class="row sb"><b style="font-size:19px">${esc(c.nome)} neste mês</b></div>
+    <p style="margin:6px 0 0">${d.regs.length || d.diario.length || ns ? `Vocês observaram ${esc(c.nome)}: <b>${d.regs.length}</b> ${d.regs.length === 1 ? 'registro rápido' : 'registros rápidos'}, <b>${d.diario.length}</b> no diário${ns ? `, <b>${ns}</b> ${ns === 1 ? 'noite anotada' : 'noites anotadas'}` : ''}. Observar é o primeiro passo de educar.` : `Ainda não há registros neste mês. Comecem pelo botão do meio: um toque já conta como observação.`}</p>${faltaPadroes(c)}</div>
+  <div class="card"><div class="row sb"><b style="font-size:19px">Constância do mês</b><span class="pill ${p >= 70 ? 'ok' : ''}">${novaSemana ? 'começando' : (p ?? 0) + '%'}</span></div>${bar(p)}
+    <p class="mute" style="margin:6px 0 0">${novaSemana ? 'Primeira semana: sem cobrança. Marquem as ações em Início quando fizerem. ' : ''}${t.feito} de ${t.esperado} ações · ${t.dias.size} de ${d.decor} dias com ação · Evangelho em ${d.ev} dias${ns ? ` · ${ns} ${ns === 1 ? 'noite anotada' : 'noites anotadas'}` : ''}${d.diario.length ? ` · ${d.diario.length} no diário` : ''}</p></div>
   <h2 class="sec">Por pilar</h2><div class="card" style="margin-top:0">${PILARES.map(P => { const o = t.pilar[P.id], v = o ? pctDe(o.f, o.e) : null; return `<div style="margin:0 0 12px"><div class="row sb"><span>${P.e} <b>${esc(P.nome)}</b></span><span class="mute">${v === null ? 'sem ações' : v + '%'}</span></div>${bar(v)}</div>`; }).join('')}</div>
   ${ns >= 4 ? `<h2 class="sec">Sono</h2><div class="card" style="margin-top:0"><p style="margin:0">Despertares por noite: <b>${fx(av(h1))}</b> no começo do mês e <b>${fx(av(h2))}</b> no fim.</p></div>` : ''}
   <div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="ghost" data-act="evcopiar">Copiar resumo do mês</button><button class="ghost" data-act="evimprimir">Imprimir ou salvar em PDF</button></div>`, 'evolucao');
@@ -3414,7 +3425,7 @@ const forms = {
     save(); const entrando = !!(S.sync?.url && S.sync?.token && !S.sync.ultimo);
     if (entrando) { location.hash = 'inicio'; render(); syncNow(true).then(() => { if (!S.children.length) location.hash = 'crianca-nova'; render(); }); }
     else { location.hash = S.children.length ? 'inicio' : 'crianca-nova'; render(); }
-    iniciarTour();
+    if (entrando) iniciarTour();
     if (fd.get('onde') === 'servidor' && !S.sync?.token) criarFamilia(fd.get('srv') || '');
   },
   child: (fd, f) => {
@@ -3423,6 +3434,7 @@ const forms = {
     Object.assign(c, { nome: fd.get('nome').trim(), nascimento: fd.get('nascimento'), sexo: fd.get('sexo'), cor: fd.get('cor') || 'azul', notas: fd.get('notas'), desafios: fd.getAll('desafios'), perfil: { singularidade: fd.get('singularidade'), autonomia: fd.get('autonomia'), abertura: fd.get('abertura') }, atualizado: now() });
     c.tutores[S.me.id] = { nome: S.me.nome, papel: S.me.papel, temp: S.me.temp };
     S.current = c.id; save(); toast(novo ? 'Criança cadastrada. O plano da semana está pronto.' : 'Salvo.'); location.hash = 'inicio'; render();
+    if (novo && S.children.length === 1 && (() => { try { return localStorage.getItem('compasso.tour') !== 'feito'; } catch (e) { return true; } })()) iniciarTour();
   },
   diarioauto: fd => { const c = child(), t = (fd.get('texto') || '').trim(); if (!c || !t) return; const sel = fd.get('tipo'), tp = sel && sel !== 'auto' && TIPOS[sel] ? sel : tipoAuto(t); S.journal.push({ id: uid(), childId: c.id, tipo: tp, data: fd.get('data') || localDate(), texto: t, por: S.me.id, autor: S.me.nome, ts: now() }); save(); regAberto = false; regTipo = null; regTexto = ''; render(); toast('Salvo no diário como ' + TIPOS[tp].toLowerCase() + '.'); },
   journal: (fd, f) => { const c = child(); S.journal.push({ id: uid(), childId: c.id, tipo: fd.get('tipo') === 'auto' ? tipoAuto(fd.get('texto')) : fd.get('tipo'), data: fd.get('data') || localDate(), texto: fd.get('texto').trim(), por: S.me.id, autor: S.me.nome, ts: now() }); save(); f.reset(); render(); toast('Registrado.'); },
@@ -3482,9 +3494,7 @@ const TOUR_PASSOS = [
   { t: 'Bem-vindo(a) ao Compasso', x: 'Vamos fazer um passeio rápido de 1 minuto para você saber onde está cada coisa. Dá para pular quando quiser.' },
   { el: 'nav.bottom a[href="#inicio"]', t: 'Início', x: 'O dia de hoje: o que fazer e o evangelho do dia.' },
   { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'A árvore da educação: sono, rotina, alimentação, virtudes… cada trilha no ritmo da idade.' },
-  { el: 'nav.bottom .fab', t: 'Registrar e trocar de pessoa', x: 'O botão do meio abre os registros rápidos (birra, refeição, soneca, noite, diário) e também troca de criança, mostra o outro responsável e cadastra um novo filho.' },
-  { el: 'nav.bottom a[href="#diario"]', t: 'Diário', x: 'Anote o que observou, e veja os padrões de birras, refeições e sonecas. Os dois responsáveis veem o que o outro registra.' },
-  { el: 'nav.bottom a[href="#evolucao"]', t: 'Evolução', x: 'O mês da criança: constância, pilares e sono. Dá para copiar o resumo ou imprimir.' },
+  { el: 'nav.bottom .fab', t: 'Registrar e trocar de pessoa', x: 'O botão do meio abre os registros rápidos (birra, refeição, soneca, noite, diário) e também troca de criança e cadastra um novo filho. O que vocês registram aparece no Diário (padrões) e na Evolução (o mês).' },
   { el: 'header.top .hbtn.fam', t: 'Família', x: 'Aqui você convida o outro responsável, permite pedidos de entrada e vê onde os dados ficam guardados.' },
   { el: 'header.top .hbtn[href="#mais"]', t: 'Mais', x: 'Educar em equipe, projeto da família, seu perfil, aparência e o resto. O ícone ? de cada tela mostra um passeio daquela tela; para rever este, procure “Rever o tour” aqui.' }
 ];
