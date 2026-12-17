@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Compasso">
-<link rel="apple-touch-icon" href="icon-180.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4f91'/%3E%3Cg transform='translate(8 6) scale(.75)' fill='white'%3E%3Crect x='30.2' y='1' width='3.6' height='13' rx='1'/%3E%3Crect x='25.5' y='4.6' width='13' height='3.6' rx='1'/%3E%3Ccircle cx='32' cy='38' r='22' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M32 19 L36.5 38 L27.5 38 Z' fill='%23e2bb55'/%3E%3Cpath d='M32 57 L36.5 38 L27.5 38 Z' opacity='.6'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Source+Sans+3:wght@400;600&display=swap">
@@ -199,6 +199,8 @@ header.top .who select{max-width:42vw}
 /* botão central de perfis (compasso) e folha de perfis */
 header.top .hbtn{margin-left:auto;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card)}
 header.top .hbtn svg{width:22px;height:22px}
+header.top .hbtn.fam{margin-left:auto;margin-right:8px;position:relative}header.top .hbtn.fam+.hbtn{margin-left:0}
+header.top .hbtn .dot{position:absolute;top:4px;right:4px;width:11px;height:11px;border-radius:50%;background:#c0392b;border:2px solid var(--card)}
 nav.bottom{grid-template-columns:1fr 1fr 82px 1fr 1fr;overflow:visible;align-items:end}
 .fabcell{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;min-height:56px;position:relative}
 button.fab{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:66px;height:66px;min-height:0;padding:0;border-radius:50%;background:linear-gradient(145deg,var(--blue),color-mix(in srgb,var(--blue) 72%,#000));color:var(--blue-ink);border:4px solid var(--bg);box-shadow:0 8px 20px rgba(26,35,51,.28);display:grid;place-items:center}
@@ -363,6 +365,20 @@ button.fab .badge{position:absolute;right:-6px;bottom:-4px;min-width:26px;height
 .chipb{border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:999px;font-size:15.5px;min-height:44px;font-weight:500}
 .chipb.on{background:var(--blue);color:var(--blue-ink);border-color:var(--blue);font-weight:600}
 .chk input[type=checkbox]{width:24px;height:24px;flex:none;margin:2px 0 0;padding:0}.chk{cursor:pointer}
+
+/* tour guiado */
+#tour{position:fixed;inset:0;z-index:200}
+#tour .tour-bg{position:absolute;inset:0}
+#tour .tour-ring{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(15,25,45,.62);border:2px solid var(--gold);pointer-events:none;transition:all .25s}
+#tour .tour-bal{position:fixed;background:var(--card);color:var(--ink);border-radius:16px;padding:16px 18px;box-shadow:0 10px 36px rgba(0,0,0,.35);transition:top .25s,left .25s}
+#tour .tour-bal.centro{left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px))}
+#tour:has(.centro) .tour-bg{background:rgba(15,25,45,.62)}
+#tour .tour-bal b{font-family:Literata,Georgia,serif;font-size:19px}
+#tour .tour-bal p{margin:6px 0 12px}
+#tour .tour-rod{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#tour .tour-rod span{display:flex;gap:12px;align-items:center}
+#tour .tour-seta{position:absolute;width:16px;height:16px;background:var(--card);transform:rotate(45deg)}
+#tour .tour-seta.cima{top:-8px}#tour .tour-seta.baixo{bottom:-8px}
 
 </style>
 </head>
@@ -1167,6 +1183,7 @@ const ICONS = {
   caminho: '<path d="M12 21v-6"/><path d="M12 15c-4 0-7-2.6-7-6.2A5.6 5.6 0 0 1 12 3.5a5.6 5.6 0 0 1 7 5.3c0 3.600-3 6.200-7 6.200z"/><path d="M12 12l3-3M12 15l-3-3"/>',
   plano: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M8 14l2 2 4-4"/>',
   diario: '<path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+  familia: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500"/><circle cx="17" cy="9" r="2.300"/><path d="M17 14c2.500 0 4.500 1.700 4.500 4.500"/>',
   mais: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
@@ -1417,11 +1434,14 @@ async function srvFetch(base, path, { method = 'GET', body, auth = true } = {}) 
 const baseSync = () => (syncCfg().url || '').replace(/\/+$/, '');
 let conviteRecebido = null, conviteCriado = null, pedidosPend = [], pedido = null, pedidoTimer = null;
 try { pedido = JSON.parse(localStorage.getItem('compasso.pedido') || 'null'); } catch (e) { }
+const salvarConvite = () => { try { conviteRecebido ? localStorage.setItem('compasso.convite', JSON.stringify(conviteRecebido)) : localStorage.removeItem('compasso.convite'); } catch (e) { } };
 const salvarPedido = () => { try { pedido ? localStorage.setItem('compasso.pedido', JSON.stringify(pedido)) : localStorage.removeItem('compasso.pedido'); } catch (e) { } };
 (function lerConvite() {
-  const m = /^#convite=([\w-]+)$/.exec(location.hash || ''); if (!m) return;
-  try { const o = unb64u(m[1]); if (/^https?:\/\//.test(o.u) && typeof o.c === 'string' && o.c.length >= 16) conviteRecebido = o; } catch (e) { }
-  history.replaceState(null, '', location.pathname + location.search);
+  const m = /^#convite=([\w-]+)$/.exec(location.hash || '') || /[?&]convite=([\w-]+)/.exec(location.search || '');
+  if (m) {
+    try { const o = unb64u(m[1]); if (/^https?:\/\//.test(o.u) && typeof o.c === 'string' && o.c.length >= 16) { conviteRecebido = o; salvarConvite(); } } catch (e) { }
+    history.replaceState(null, '', location.pathname);
+  } else { try { const o = JSON.parse(localStorage.getItem('compasso.convite') || 'null'); if (o && o.u && o.c) conviteRecebido = o; } catch (e) { } } // reabriu o app sem o link: o convite continua valendo
 })();
 
 /* Responsável que já está na família: cria convites e decide os pedidos. */
@@ -1459,8 +1479,8 @@ async function carregarPedidos() {
     const novo = l.some(p => !pedidosVistos.has(p.id)); l.forEach(p => pedidosVistos.add(p.id));
     const mudou = JSON.stringify(l.map(p => p.id)) !== JSON.stringify(pedidosPend.map(p => p.id));
     pedidosPend = l;
-    if (novo) toast('Alguém pediu para entrar na família. Veja em Mais › Compartilhar.');
-    if (mudou && (location.hash.slice(1) || '') === 'compartilhar') render();
+    if (novo) toast('Alguém pediu para entrar na família. Veja em Família.');
+    if (mudou && (location.hash.slice(1) || '') === 'familia' || (location.hash.slice(1) || '') === 'compartilhar' || (location.hash.slice(1) || '') === 'mais') render();
   } catch (e) { }
 }
 async function decidirPedido(id, acao) {
@@ -1487,7 +1507,7 @@ async function pedirEntrada(nome) {
     const par = await ecGerar(), pub = await crypto.subtle.exportKey('jwk', par.publicKey), priv = await crypto.subtle.exportKey('jwk', par.privateKey);
     const r = await srvFetch(conviteRecebido.u, '/api/entrar', { method: 'POST', auth: false, body: { cv: conviteRecebido.c, nome, pub: { x: pub.x, y: pub.y } } });
     pedido = { u: conviteRecebido.u, id: r.id, cv: conviteRecebido.c, priv, nome, cod: await codigoPub(pub), estado: 'pendente' };
-    conviteRecebido = null; salvarPedido(); iniciarEspera(); render();
+    conviteRecebido = null; salvarConvite(); salvarPedido(); iniciarEspera(); render();
   } catch (e) { toast(e.message); }
 }
 function iniciarEspera() { clearInterval(pedidoTimer); if (pedido && pedido.estado === 'pendente') { pedidoTimer = setInterval(checarPedido, 3000); } }
@@ -1501,11 +1521,22 @@ async function checarPedido() {
     const o = JSON.parse(r.blob), priv = await crypto.subtle.importKey('jwk', pedido.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
     const key = await ecSegredo(priv, await ecPub(o.e));
     const palavra = new TextDecoder().decode(await aes('decrypt', key, unb64(o.iv), unb64(o.d)));
-    const u = pedido.u; pedido = null; salvarPedido();
-    if (S.me) { Object.assign(syncCfg(), { url: u, token: palavra, auto: true }); saveRaw(); toast('Permitido! Você entrou na família.'); syncNow(true); }
-    else { welcomeMode = 'jauso'; welcomeSrv = { url: u, token: palavra, tutores: null, rows: null, detected: welcomeSrv.detected, convite: true }; toast('Permitido! Toque em “Buscar no servidor”.'); }
-    render();
+    const u = pedido.u, nomePedido = pedido.nome; pedido = null; salvarPedido();
+    if (S.me) { Object.assign(syncCfg(), { url: u, token: palavra, auto: true }); saveRaw(); toast('Permitido! Você entrou na família.'); syncNow(true); render(); }
+    else { welcomeMode = 'jauso'; welcomeSrv = { url: u, token: palavra, tutores: null, rows: null, detected: welcomeSrv.detected, convite: true, nome: nomePedido, buscando: true }; render(); buscarFamilia(u, palavra); }
   } catch (e) { }
+}
+/* Traz do servidor os caminhos da família e quem são os responsáveis (para a tela “Quem é você?”). */
+async function buscarFamilia(url, token) {
+  const base = { detected: welcomeSrv.detected, convite: welcomeSrv.convite, nome: welcomeSrv.nome };
+  try {
+    const r = await fetch(url + '/api/caminhos', { headers: { 'X-Compasso-Familia': await authToken(url, token) } });
+    if (!r.ok) throw new Error(await erroSrv(r));
+    const rows = await r.json(), seen = {};
+    for (const row of rows) { try { row.payload = await abrirSync(row.payload, token); } catch (e) { continue; } const d = row.payload?.de; if (d?.id && !seen[d.id]) seen[d.id] = d; for (const [tid, t] of Object.entries(row.payload?.crianca?.tutores || {})) if (!seen[tid]) seen[tid] = { id: tid, nome: t.nome, papel: t.papel, temp: t.temp || null }; }
+    welcomeSrv = { ...base, url, token, rows, tutores: Object.values(seen) };
+  } catch (e) { welcomeSrv = { ...base, url, token, tutores: null, rows: null, erro: e.message || 'falha de conexão' }; toast('Não foi possível falar com o servidor: ' + welcomeSrv.erro); }
+  render();
 }
 function cancelarPedido() { clearInterval(pedidoTimer); pedido = null; salvarPedido(); render(); }
 /* Cartão de quem está entrando (usado na boas-vindas e em Compartilhar). */
@@ -1826,6 +1857,7 @@ function layout(body, tab) {
   if (tab === 'trilhas' || tab === 'arvore') tab = 'caminho';
   const nome1 = c ? c.nome.trim().split(/\s+/)[0] : 'Família';
   return `<header class="top"><a class="brand" href="#inicio">${LOGO(28)}Compasso</a>
+    <a class="hbtn fam" href="#familia" aria-label="Família${pedidosPend.length ? ' (pedido de entrada)' : ''}" ${tab === 'familia' ? 'aria-current="page"' : ''}>${icon('familia')}${pedidosPend.length ? '<span class="dot"></span>' : ''}</a>
     <a class="hbtn" href="#mais" aria-label="Mais opções" ${tab === 'mais' ? 'aria-current="page"' : ''}>${icon('mais')}</a></header>
     <main>${memoryOnly ? '<div class="note warn">Este navegador não permite salvar dados. O que você fizer agora será perdido ao fechar. Abra o arquivo do Compasso direto no navegador do aparelho.</div>' : ''}${body}</main>
     <nav class="bottom" aria-label="Navegação principal">${tabs.map(t => t ? `<a href="#${t[0]}" class="${tab === t[0] ? 'on' : ''}" ${tab === t[0] ? 'aria-current="page"' : ''}>${icon(t[0])}${t[1]}</a>`
@@ -1848,20 +1880,29 @@ function closeSheet() { document.getElementById('sheet')?.remove(); document.que
 
 /* --- Boas-vindas --- */
 let welcomeMode = 'novo';
-routes.boasvindas = () => `<main>
+const emConvite = () => !!(conviteRecebido || pedido || welcomeSrv.convite);
+const convitePagina = () => `<main>
+  <div class="hero"><div><h1>Compasso</h1><p>Você foi convidado(a) para acompanhar uma família.</p></div>${LOGO(92, 'logo')}</div>
+  ${welcomeSrv.convite ? (welcomeSrv.buscando && !welcomeSrv.tutores && !welcomeSrv.erro ? '<div class="card"><h2>Permitido!</h2><p>Buscando a família no servidor…</p></div>'
+    : welcomeSrv.erro ? `<div class="card"><h2>Não deu para abrir a família</h2><div class="note warn">${esc(welcomeSrv.erro)}</div><button data-act="welcomeretry">Tentar de novo</button></div>`
+    : `<div class="card"><h2>Quem é você?</h2><p class="mute">Escolha seu nome na lista para continuar de onde parou. Se é a primeira vez que você usa o Compasso, entre como novo responsável.</p>
+      <div class="row">${(welcomeSrv.tutores || []).map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="${welcomeSrv.tutores?.length ? 'ghost' : ''}" data-act="welcomenew">Sou um novo responsável</button></div></div>`)
+    : entradaCard()}
+  <p class="mute" style="text-align:center"><small>Não é isso? <button class="link" data-act="convitesair">Começar uma família nova</button></small></p></main>`;
+routes.boasvindas = () => emConvite() ? convitePagina() : `<main>
   <div class="hero"><div><h1>Compasso</h1><p>Um caminho de educação personalizada para cada filho e para você, do nascimento à primeira infância, sempre rumo ao que importa.</p></div>${LOGO(92, 'logo')}</div>
   <div class="seg" role="group" aria-label="Como você quer começar">
     <button type="button" class="${welcomeMode === 'novo' ? 'on' : ''}" data-act="wmode" data-m="novo" aria-pressed="${welcomeMode === 'novo'}">Estou começando</button>
-    <button type="button" class="${welcomeMode === 'jauso' ? 'on' : ''}" data-act="wmode" data-m="jauso" aria-pressed="${welcomeMode === 'jauso'}">Já uso o Compasso</button></div>
+    <button type="button" class="${welcomeMode === 'jauso' ? 'on' : ''}" data-act="wmode" data-m="jauso" aria-pressed="${welcomeMode === 'jauso'}">Entrar numa família</button></div>
   ${welcomeMode === 'novo' ? `<div class="card"><h2>Prazer em conhecer você</h2>
   <p class="mute">Em poucos minutos o Compasso monta o primeiro plano da sua família. Tudo fica guardado só neste aparelho.</p>
   <form data-form="me">
-    <label for="nome">Como podemos chamar você?</label><input id="nome" name="nome" required autocomplete="given-name" placeholder="Seu nome">
+    <label for="nome">Como podemos chamar você?</label><input id="nome" name="nome" required autocomplete="given-name" placeholder="Seu nome" value="${esc(welcomeSrv.nome || '')}">
     <label>Você é</label>
     <div class="chips">${['Mãe', 'Pai', 'Avó ou avô', 'Outro responsável'].map((p, i) => `<label class="chip"><input type="radio" name="papel" value="${p}" ${i === 0 ? 'checked' : ''}><span>${p}</span></label>`).join('')}</div>
-    <label>Onde guardar a família?</label>
+    ${S.sync?.token ? '<div class="note ok">Você vai entrar na família que o convidou.</div>' : `<label>Onde guardar a família?</label>
     <div class="chips"><label class="chip"><input type="radio" name="onde" value="local" checked><span>Só neste aparelho</span></label><label class="chip"><input type="radio" name="onde" value="servidor"><span>No servidor Compasso (sincroniza com o outro responsável)</span></label></div>
-    <details class="fold" style="margin-top:8px"><summary>Modo avançado</summary><div class="in"><label for="wsrv">Endereço de outro servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="wsrv" name="srv" inputmode="url" placeholder="https://meu-servidor.exemplo"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Modo avançado</summary><div class="in"><label for="wsrv">Endereço de outro servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="wsrv" name="srv" inputmode="url" placeholder="https://meu-servidor.exemplo"></div></details>`}
     <p></p><button type="submit" class="big">Começar</button>
   </form></div>
   <ol class="steps" style="margin:24px 4px"><li><b>Cadastre seu filho</b> ou filha, até na gestação.</li><li><b>Receba um plano</b> pequeno e feito para a idade e o jeito de vocês.</li><li><b>Pratique e avalie</b> a cada semana; o plano cresce com vocês.</li></ol>`
@@ -1878,7 +1919,7 @@ routes.boasvindas = () => `<main>
     <label for="wt">Palavra da família que você já tem <small class="mute">(criada pelo app quando a família foi criada)</small></label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
     <p></p><button class="ghost" data-act="welcomesrv">Buscar no servidor</button>
     ${welcomeSrv.tutores ? (welcomeSrv.tutores.length ? `<p style="margin-top:16px"><b>Quem é você?</b></p><div class="row">${welcomeSrv.tutores.map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="ghost" data-act="welcomenew">Sou um novo responsável</button></div>` : '<div class="note">O servidor respondeu, mas ainda não há caminhos com essa palavra da família.</div>') : ''}</div></details>
-  <div class="note">Recebeu um arquivo <b>.compasso</b> do outro responsável? Primeiro crie seu perfil em “Estou começando”; depois, em Mais › Compartilhar › Receber, abra o arquivo.</div>`}
+  <div class="note">Recebeu um arquivo <b>.compasso</b> do outro responsável? Primeiro crie seu perfil em “Estou começando”; depois, em Família › Enviar ou receber por arquivo, abra o arquivo.</div>`}
 </main>`;
 let srvInfo = null;
 let welcomeSrv = { url: '', token: '', tutores: null, rows: null, detected: false };
@@ -1889,7 +1930,7 @@ routes.inicio = () => {
   if (!c) return layout(`<p class="greet">${greeting()}, ${esc(S.me.nome)}</p>
     <div class="hero"><div><h1>Vamos montar o caminho de vocês</h1><p>Cadastre seu filho ou filha, mesmo que ainda esteja na gestação. Leva um minuto.</p></div>${LOGO(92, 'logo')}</div>
     <a class="btn big" href="#crianca">Cadastrar meu filho ou filha</a>
-    <p style="text-align:center"><a href="#compartilhar">Ou receber o caminho de outro responsável</a></p>
+    <p style="text-align:center"><a href="#familia">Ou entrar numa família que já existe</a></p>
     ${!S.me.temp ? `<div class="card"><h3>Enquanto isso, conheça seu temperamento</h3><p class="mute">Leva 2 minutos e deixa as orientações mais pessoais.</p><a class="btn ghost" href="#temp-eu">Fazer o questionário</a></div>` : ''}`, 'inicio');
   const st = stageOf(c), ct = childTemp(c), pl = currentPlan(c);
   const total = pl.metas.reduce((a, m) => a + m.acoes.length, 0);
@@ -2440,55 +2481,67 @@ routes.fundamentos = () => layout(`<p><a href="#trilhas">‹ Trilhas</a></p><h1>
     <li><b>Agir</b>: poucas ações concretas por semana, com encargos e virtudes da idade.</li>
     <li><b>Avaliar</b>: avaliação semanal e conversa do casal; o plano seguinte se adapta.</li></ul></div>`, 'trilhas');
 
-/* --- Compartilhar --- */
-routes.compartilhar = () => {
-  const c = child();
+/* --- Família: pessoas, convites, onde os dados ficam guardados --- */
+function familiaPessoas() {
+  const me = S.me, outros = {};
+  for (const k of S.children) for (const [id, t] of Object.entries(k.tutores || {})) if (id !== me.id) outros[id] = { ...t, id };
+  return { me, outros: Object.values(outros) };
+}
+routes.familia = () => {
+  const c = child(), cfg = syncCfg(), srv = !!(cfg.url && cfg.token), { me, outros } = familiaPessoas();
   const canShareFiles = !!(navigator.canShare && window.File);
-  return layout(`<h1>Compartilhar o caminho</h1>
-  <p>Envie o caminho de um filho para o outro responsável. Tudo vai protegido por uma palavra-passe: só quem a souber consegue abrir. Cada responsável continua com seu próprio plano, adaptado ao seu temperamento, e ambos veem o progresso da criança.</p>
-  ${c ? `<div class="card"><h2>Enviar ${esc(c.nome)}</h2>
-    ${shareCache && shareCache.childId === c.id ? `<p>Palavra-passe (diga pessoalmente ou por telefone, não junto com o arquivo):</p><code class="big">${esc(shareCache.pass)}</code>
-      <div class="row" style="margin-top:12px">${canShareFiles ? '<button data-act="sharenative">Enviar por aproximação</button>' : ''}<button class="${canShareFiles ? 'ghost' : ''}" data-act="sharefile">Baixar arquivo</button><button class="ghost" data-act="sharecopy">Copiar código</button></div>
-      <p class="mute"><small>"Enviar por aproximação" abre o compartilhamento do aparelho (Compartilhamento por Proximidade no Android, AirDrop no iPhone, Bluetooth). Se não funcionar, baixe o arquivo e envie como preferir.</small></p>`
-      : `<button data-act="sharemake">Preparar envio</button>`}</div>` : ''}
-  <div class="card"><h2>Receber</h2>
+  const pessoa = (t, eu) => `<div class="entry row"><span class="avatar" style="background:${eu ? 'var(--gold)' : 'var(--mute)'}">${esc(inicial(t.nome))}</span><div style="flex:1"><b>${esc(t.nome)}${eu ? ' (eu)' : ''}</b><br><small class="mute">${esc(t.papel || '')}</small></div></div>`;
+  const pedidos = pedidosPend.length ? `<div class="card"><h2>Pedidos de entrada</h2>${pedidosPend.map(p => `<div class="note warn"><b>${esc(p.nome)}</b> quer entrar na família.<br>Código de verificação: <b style="font-size:20px">${esc(p.cod)}</b><br><small>Só permita se o código for o mesmo que aparece na tela dessa pessoa e se você a conhece.</small>
+      <div class="row" style="margin-top:10px"><button data-act="permitir" data-id="${esc(p.id)}">Permitir</button><button class="ghost" data-act="recusar" data-id="${esc(p.id)}">Recusar</button></div></div>`).join('')}</div>` : '';
+  const convite = srv ? `<div class="card"><h2>Convidar outro responsável</h2>
+    <p>Mande o link para o pai, a mãe, avós… A pessoa abre o link, escolhe quem é (ou entra como novo responsável) e você só precisa permitir a entrada aqui.</p>
+    ${conviteCriado ? `<code class="big" style="font-size:13px;letter-spacing:0">${esc(conviteCriado.link)}</code>
+      <div class="row" style="margin-top:10px">${navigator.share ? '<button data-act="convidar">Enviar o link</button>' : ''}<button class="${navigator.share ? 'ghost' : ''}" data-act="convitecopiar">Copiar link</button><button class="ghost" data-act="criarconvite">Novo convite</button></div>
+      <p class="mute"><small>Vale por 24 horas e só pode ser usado uma vez. O link não leva a palavra da família.</small></p>`
+      : '<button data-act="criarconvite">Criar convite</button>'}</div>`
+    : `<div class="card"><h2>Convidar outro responsável</h2><p>Para o outro responsável acompanhar com você, a família precisa estar guardada no servidor. Hoje ela está só neste aparelho.</p><button data-act="criarfamilia">Guardar a família no servidor Compasso</button>
+      <details class="fold" style="margin-top:14px"><summary>Já tenho uma família ou outro servidor</summary><div class="in">
+      <form data-form="sync">
+        <label for="su">Endereço de outro servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="su" name="url" inputmode="url" placeholder="https://meu-servidor.exemplo" value="${esc(servidorPadrao(cfg.url) ? '' : cfg.url)}">
+        <div class="row" style="margin:10px 0"><button type="button" class="ghost" data-act="criarfamilia">Criar família neste servidor</button></div>
+        <label for="st">Palavra de uma família que já existe <small class="mute">(mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none">
+        <input type="hidden" name="auto" value="on">
+        <div class="row"><button type="submit">Entrar na família</button></div>
+      </form></div></details></div>`;
+  const guarda = `<div class="card"><h2>Onde os dados ficam</h2>
+    ${srv ? `<p>A família está <b>${servidorPadrao(cfg.url) ? 'no servidor Compasso' : 'no servidor ' + esc(cfg.url)}</b>. Os aparelhos sincronizam sozinhos e o conteúdo vai cifrado: só quem tem a palavra da família consegue ler.</p>
+      <div class="row"><button class="ghost" data-act="syncnow">Sincronizar agora</button></div>
+      ${cfg.ultimo ? `<p class="mute"><small>Última sincronização: ${new Date(cfg.ultimo).toLocaleString('pt-BR')}</small></p>` : ''}
+      ${cfg.erro ? `<div class="note warn">Última tentativa falhou: ${esc(cfg.erro)}</div>` : ''}
+      <div class="note ok"><b>Palavra da família</b> (anote num lugar seguro; sem ela ninguém recupera os dados):
+        <code class="big" style="margin-top:8px">${esc(cfg.token)}</code>
+        <div class="row" style="margin-top:10px"><button class="ghost" data-act="palavracopiar">Copiar palavra</button></div></div>`
+      : '<p>Agora os dados estão <b>só neste aparelho</b>: nada sai daqui. Use uma cópia de segurança de vez em quando.</p>'}
+    <details class="fold"><summary>💾 Cópia de segurança</summary><div class="in"><p class="mute">Guarde uma cópia de vez em quando.</p>
+      <div class="row"><button class="ghost" data-act="backup">Baixar cópia</button><button class="ghost" data-act="backupcopy">Copiar cópia</button></div>
+      <label for="bk">Restaurar uma cópia <small class="mute">(substitui tudo neste aparelho)</small></label><input id="bk" type="file" accept=".json,application/json"></div></details>
+    ${srv ? `<details class="fold"><summary>Parar de sincronizar neste aparelho</summary><div class="in"><p class="mute">Este aparelho deixa de sincronizar e esquece a palavra da família. Os dados continuam aqui. Anote a palavra antes, se quiser voltar depois.</p>
+      <button class="ghost" data-act="sairfamilia">${sairArm ? 'Toque de novo para confirmar' : 'Voltar a usar só neste aparelho'}</button></div></details>` : ''}
+    <details class="fold"><summary>Apagar tudo</summary><div class="in"><button class="danger" data-act="wipe">${wipeArm ? 'Toque de novo para apagar tudo' : 'Apagar todos os dados deste aparelho'}</button></div></details></div>`;
+  const arquivo = `<details class="fold"><summary>📁 Enviar ou receber por arquivo (sem servidor)</summary><div class="in">
+    <p class="mute">Envia o caminho de um filho protegido por palavra-passe. Útil quando não há servidor.</p>
+    ${c ? `<h3>Enviar ${esc(c.nome)}</h3>${shareCache && shareCache.childId === c.id ? `<p>Palavra-passe (diga pessoalmente ou por telefone, não junto com o arquivo):</p><code class="big">${esc(shareCache.pass)}</code>
+      <div class="row" style="margin-top:12px">${canShareFiles ? '<button data-act="sharenative">Enviar por aproximação</button>' : ''}<button class="${canShareFiles ? 'ghost' : ''}" data-act="sharefile">Baixar arquivo</button><button class="ghost" data-act="sharecopy">Copiar código</button></div>`
+      : `<button class="ghost" data-act="sharemake">Preparar envio</button>`}` : ''}
+    <h3 style="margin-top:18px">Receber</h3>
     <label for="sf">Arquivo recebido (.compasso)</label><input id="sf" type="file" accept=".compasso,.json,application/json,text/plain">
     <label for="sc">Ou cole o código</label><textarea id="sc" placeholder='{"app":"compasso",...}'></textarea>
     <label for="sp">Palavra-passe</label><input id="sp" autocomplete="off" autocapitalize="none" placeholder="ex.: luz-trigo-farol-42">
-    <p></p><button data-act="receive">Receber caminho</button></div>
-  ${entradaCard()}
-  ${syncCfg().url && syncCfg().token ? `<div class="card"><h2>Convidar outro responsável</h2>
-    <p>O convite vale por 24 horas e só pode ser usado uma vez. Ele <b>não leva a palavra da família</b>: quem abrir só consegue pedir entrada, e você precisa permitir aqui.</p>
-    ${conviteCriado ? `<code class="big" style="font-size:13px;letter-spacing:0">${esc(conviteCriado.link)}</code>
-      <div class="row" style="margin-top:10px">${navigator.share ? '<button data-act="convidar">Enviar por aproximação</button>' : ''}<button class="${navigator.share ? 'ghost' : ''}" data-act="convitecopiar">Copiar link</button><button class="ghost" data-act="criarconvite">Novo convite</button></div>
-      <p class="mute"><small>“Enviar por aproximação” abre o compartilhamento do aparelho (AirDrop, Compartilhamento por Proximidade).</small></p>`
-      : '<button data-act="criarconvite">Criar convite</button>'}
-    ${pedidosPend.length ? `<h3 style="margin-top:18px">Pedidos de entrada</h3>${pedidosPend.map(p => `<div class="note warn"><b>${esc(p.nome)}</b> quer entrar na família.<br>Código de verificação: <b style="font-size:20px">${esc(p.cod)}</b><br><small>Só permita se o código for o mesmo que aparece na tela dessa pessoa e se você a conhece.</small>
-      <div class="row" style="margin-top:10px"><button data-act="permitir" data-id="${esc(p.id)}">Permitir</button><button class="ghost" data-act="recusar" data-id="${esc(p.id)}">Recusar</button></div></div>`).join('')}` : ''}</div>` : ''}
-  <div class="card"><h2>Onde guardar a família</h2>
-    ${syncCfg().token ? `<p>Sua família está <b>${servidorPadrao(syncCfg().url) ? 'no servidor Compasso' : 'no servidor ' + esc(syncCfg().url)}</b>. Os aparelhos sincronizam sozinhos e o conteúdo vai cifrado, só quem tem a palavra da família consegue ler.</p>
-    <form data-form="sync"><input type="hidden" name="url" value="${esc(syncCfg().url)}"><input type="hidden" name="token" value="${esc(syncCfg().token)}">
-      <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
-      <div class="row"><button type="submit">Salvar e sincronizar</button><button type="button" class="ghost" data-act="syncnow">Sincronizar agora</button></div>
-    </form>`
-    : `<p>Agora a família está <b>só neste aparelho</b>: nada sai daqui. Para sincronizar com o outro responsável, crie a família no servidor. O app gera sozinho a palavra da família, única e segura.</p>
-    <div class="row"><button data-act="criarfamilia">Criar família no servidor Compasso</button></div>
-    <details class="fold" style="margin-top:14px"><summary>Modo avançado</summary><div class="in">
-      <form data-form="sync">
-        <label for="su">Endereço de outro servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="su" name="url" inputmode="url" placeholder="https://meu-servidor.exemplo" value="${esc(servidorPadrao(syncCfg().url) ? '' : syncCfg().url)}">
-        <div class="row" style="margin:10px 0"><button type="button" class="ghost" data-act="criarfamilia">Criar família neste servidor</button></div>
-        <label for="st">Já tenho a palavra de uma família <small class="mute">(a que o app criou; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none">
-        <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
-        <div class="row"><button type="submit">Entrar na família</button></div>
-      </form></div></details>`}
-    ${syncCfg().url && syncCfg().token ? `<div class="note ok"><b>Palavra da família</b> (anote num lugar seguro; sem ela ninguém recupera os dados):
-      <code class="big" style="margin-top:8px">${esc(syncCfg().token)}</code>
-      <div class="row" style="margin-top:10px"><button class="ghost" data-act="palavracopiar">Copiar palavra</button></div></div>` : ''}
-    ${syncCfg().ultimo ? `<p class="mute"><small>Última sincronização: ${new Date(syncCfg().ultimo).toLocaleString('pt-BR')}</small></p>` : ''}
-    ${syncCfg().erro ? `<div class="note warn">Última tentativa falhou: ${esc(syncCfg().erro)}</div>` : ''}
-    ${syncCfg().token ? `<p style="margin-top:14px"><button class="ghost" data-act="sairfamilia">${sairArm ? 'Toque de novo para confirmar' : 'Voltar a usar só neste aparelho'}</button></p>${sairArm ? '<div class="note warn">Este aparelho deixa de sincronizar e esquece a palavra da família. Os dados continuam aqui. Anote a palavra antes, se quiser voltar depois.</div>' : ''}` : ''}</div>
-  <p class="mute"><small>Os dados de ambos se juntam: diário, marcos, avaliações e conversas. Quando os dois editam a mesma coisa, vale a versão mais recente. Compartilhe de novo sempre que quiserem sincronizar.</small></p>`, 'mais');
+    <p></p><button class="ghost" data-act="receive">Receber caminho</button></div></details>`;
+  return layout(`<h1>Família</h1>
+  ${entradaCard()}${pedidos}
+  <div class="card"><h2>Quem está aqui</h2>
+    ${pessoa(me, true)}${outros.map(t => pessoa(t, false)).join('')}
+    ${S.children.length ? `<p class="mute" style="margin:12px 0 4px"><small>Filhos</small></p><div class="row">${S.children.map(k => `<span class="pill"><span style="color:${corDe(k)}">●</span> ${esc(k.nome)}</span>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:12px"><a class="btn ghost" href="#perfil">Meu perfil</a><a class="btn ghost" href="#crianca-nova">Cadastrar criança</a></div></div>
+  ${convite}${guarda}${serverCard()}${arquivo}`, 'familia');
 };
+routes.compartilhar = () => routes.familia();
 
 /* --- Acesso pelo servidor --- */
 function serverCard() {
@@ -2499,28 +2552,26 @@ function serverCard() {
     <p>Você está usando o Compasso pelo servidor da família. Em qualquer celular, tablet ou computador conectado ao mesmo Wi-Fi, abra no navegador:</p>
     ${urls.map(u => `<code class="big">${esc(u)}</code>`).join('<p></p>')}
     ${srvInfo.enderecosHttps?.length && !srvInfo.https ? `<p style="margin-top:14px"><b>Endereço seguro (https)</b>, para o ditado por voz e o envio de arquivo no celular:</p>${srvInfo.enderecosHttps.map(u => `<code class="big">${esc(u)}</code>`).join('<p></p>')}<p class="mute"><small>Na primeira vez o navegador avisa que o certificado é da própria casa: toque em “Avançado” e continue. Cada endereço guarda os dados separadamente; use a palavra da família para trazer tudo do servidor.</small></p>` : ''}
-    <p class="mute"><small>No celular, use "Adicionar à tela inicial" para ter o ícone do Compasso. ${sameOrigin && S.sync?.token ? 'A sincronização com este servidor está ativa.' : 'Para os aparelhos compartilharem os dados, defina a palavra da família em Mais › Compartilhar.'}</small></p>
+    <p class="mute"><small>No celular, use "Adicionar à tela inicial" para ter o ícone do Compasso. ${sameOrigin && S.sync?.token ? 'A sincronização com este servidor está ativa.' : 'Para os aparelhos compartilharem os dados, guarde a família no servidor em Família.'}</small></p>
     ${srvInfo.https ? '' : '<p class="mute"><small>Pela rede, sem HTTPS, o envio por arquivo com palavra-passe pode não funcionar no celular; a sincronização pelo servidor funciona normalmente.</small></p>'}</div>`;
 }
 
 /* --- Mais --- */
 let wipeArm = false;
-routes.mais = () => layout(`<h1>Mais</h1>${serverCard()}
-  <h2 class="sec" style="margin-top:6px">Em família</h2>
-  <div class="list-rows">${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida dos pais, virtude e exame semanal')}${rowLink('#evolucao', '📈', 'Evolução e relatório', 'O mês da criança e de cada responsável')}${rowLink('#equipe', '🤝', 'Educar em equipe', 'Pai e mãe juntos: papéis, combinados e cuidados')}${rowLink('#reuniao', '💬', 'Conversa semanal do casal', 'Olhar juntos para cada filho')}${rowLink('#projeto', '🏡', 'Projeto educativo da família', 'Missão, valores e metas do ano')}${rowLink('#compartilhar', '🔗', 'Compartilhar', 'Enviar ou receber o caminho de um filho; servidor da família')}</div>
-  <h2 class="sec">Cadastro</h2>
-  <div class="list-rows">${rowLink('#crianca', '🧒', 'Dados e cor da criança', 'Nome, data, desafios, retrato e paleta')}${rowLink('#crianca-nova', '➕', 'Cadastrar outra criança', 'Cada filho tem seu próprio caminho')}${rowLink('#perfil', '🙂', 'Meu perfil', `${esc(S.me.nome)} · ${esc(tempName(S.me.temp))}`)}</div>
-  <h2 class="sec">Aprender</h2>
-  <div class="list-rows">${rowLink('#fundamentos', '📖', 'Fundamentos', 'Por que o Compasso propõe o que propõe')}</div>
-  <h2 class="sec">Seus dados</h2>
-  <details class="fold" style="margin-top:0"><summary>📜 Leitura do evangelho e voz</summary><div class="in">
+routes.mais = () => layout(`<h1>Mais</h1>
+  <div class="list-rows">${rowLink('#familia', '👨‍👩‍👧', 'Família', pedidosPend.length ? `<b>${pedidosPend.length} pedido${pedidosPend.length > 1 ? 's' : ''} de entrada</b> · convidar, servidor e dados` : 'Quem está aqui, convidar, servidor e cópia de segurança')}</div>
+  <h2 class="sec">Acompanhar</h2>
+  <div class="list-rows">${rowLink('#evolucao', '📈', 'Evolução e relatório', 'O mês da criança e de cada responsável')}${rowLink('#equipe', '🤝', 'Educar em equipe', 'Pai e mãe juntos: papéis, combinados e cuidados')}${rowLink('#reuniao', '💬', 'Conversa semanal do casal', 'Olhar juntos para cada filho')}${rowLink('#projeto', '🏡', 'Projeto educativo da família', 'Missão, valores e metas do ano')}</div>
+  <h2 class="sec">Para mim</h2>
+  <div class="list-rows">${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida dos pais, virtude e exame semanal')}${rowLink('#perfil', '🙂', 'Meu perfil', `${esc(S.me.nome)} · ${esc(tempName(S.me.temp))}`)}</div>
+  <h2 class="sec">Crianças</h2>
+  <div class="list-rows">${rowLink('#crianca', '🧒', 'Dados e cor da criança', 'Nome, data, desafios, retrato e paleta')}${rowLink('#crianca-nova', '➕', 'Cadastrar outra criança', 'Cada filho tem seu próprio caminho')}</div>
+  <h2 class="sec">Aprender e ajustar</h2>
+  <div class="list-rows">${rowLink('#fundamentos', '📖', 'Fundamentos', 'Por que o Compasso propõe o que propõe')}<a href="#mais" data-act="retour"><div class="ico" aria-hidden="true">🎈</div><div><b>Rever o tour</b><small>Um passeio rápido pelas telas do Compasso</small></div><span class="chev" aria-hidden="true">›</span></a></div>
+  <details class="fold"><summary>📜 Leitura do evangelho e voz</summary><div class="in">
     <p class="mute">O botão “Ler o evangelho do dia” abre este endereço. Por padrão é a página “Palavra do dia” do Vatican News, que muda a cada dia. Se quiser outro site, use {AAAA}, {MM} e {DD} no lugar do ano, mês e dia.</p>
     <form data-form="leitura"><label for="lu">Endereço para ler o evangelho</label><input id="lu" name="url" inputmode="url" placeholder="${LEITURA_PADRAO}" value="${esc(S.leitura?.url || '')}"><p></p><button type="submit" class="ghost">Salvar</button></form>
     <p class="mute" style="margin-top:16px"><small>🎤 O ditado por voz usa o serviço do navegador e exige HTTPS ou localhost. Em http pela rede de casa, use o microfone do teclado do celular.</small></p></div></details>
-  <details class="fold"><summary>💾 Cópia de segurança</summary><div class="in"><p class="mute">Os dados ficam só neste aparelho. Guarde uma cópia de vez em quando.</p>
-    <div class="row"><button class="ghost" data-act="backup">Baixar cópia</button><button class="ghost" data-act="backupcopy">Copiar cópia</button></div>
-    <label for="bk">Restaurar uma cópia <small class="mute">(substitui tudo neste aparelho)</small></label><input id="bk" type="file" accept=".json,application/json"></div></details>
-  <details class="fold"><summary>Apagar tudo</summary><div class="in"><button class="danger" data-act="wipe">${wipeArm ? 'Toque de novo para apagar tudo' : 'Apagar todos os dados deste aparelho'}</button></div></details>
   <p class="mute" style="text-align:center"><small>Compasso · versão 0.2 · Ad maiorem Dei gloriam</small></p>`, 'mais');
 
 /* --- Em equipe: pai e mãe educando juntos --- */
@@ -2567,7 +2618,7 @@ routes.equipe = () => {
   const div = c.divisao || {};
   return layout(`<p><a href="#eu">‹ Eu</a></p><h1>Educar ${esc(c.nome)} em equipe</h1>
   <p class="lead">Cada um tem um jeito de educar. Juntos, vocês se completam.</p>
-  ${outros.length ? '' : `<a class="next" href="#compartilhar"><span class="kick">Convide quem educa com você</span><b>Traga o outro responsável</b><span class="d">Compartilhe o caminho de ${esc(c.nome)} por arquivo ou pelo servidor da família. Cada um continua com seu plano, e vocês veem o progresso juntos.</span><span class="go">Compartilhar ›</span></a>`}
+  ${outros.length ? '' : `<a class="next" href="#familia"><span class="kick">Convide quem educa com você</span><b>Traga o outro responsável</b><span class="d">Compartilhe o caminho de ${esc(c.nome)} por arquivo ou pelo servidor da família. Cada um continua com seu plano, e vocês veem o progresso juntos.</span><span class="go">Convidar ›</span></a>`}
   ${tut.map(cartao).join('')}
   ${par ? `<h2 class="sec">Nossa combinação</h2><div class="card" style="margin-top:0"><p><b>O que vocês têm de bom juntos</b><br>${esc(par[0])}</p><p><b>Ponto de atenção</b><br>${esc(par[1])}</p><div class="note"><b>Como colaborar:</b> ${esc(par[2])}</div></div>` : outros.length ? '<div class="note">Quando os dois fizerem o questionário de temperamento, aqui aparece como vocês se completam e no que prestar atenção.</div>' : ''}
   <h2 class="sec">Minha relação com ${esc(c.nome)}</h2>
@@ -3085,7 +3136,7 @@ routes.eu = () => {
   <div class="card"><div class="row sb"><b>📜 Evangelho</b><span class="pill ${seq ? 'ok' : ''}">${seq ? seq + (seq === 1 ? ' dia seguido' : ' dias seguidos') : 'comece hoje'}</span></div><p class="mute" style="margin:6px 0 0">A virtude do dia está em Início.</p></div>
   ${others.length ? `<h2 class="sec">Quem educa ${esc(c.nome)} comigo</h2><div class="card" style="margin-top:0">${others.map(([, t]) => `<div class="entry"><b>${esc(t.nome)}</b> <small class="mute">${esc(t.papel || '')}${t.temp ? ' · ' + esc(tempName(t.temp)) : ''}</small></div>`).join('')}</div>` : ''}
   <h2 class="sec">Atalhos</h2>
-  <div class="list-rows">${rowLink('#missa', '⛪', 'Missa de domingo', 'Preceito dos pais e da família, com dicas por idade')}${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida, virtude e exame da semana')}${c ? rowLink('#equipe', '🤝', 'Educar ' + esc(c.nome) + ' em equipe', 'Como cada um colabora, combinados e cuidados') : ''}${rowLink('#perfil', '🙂', 'Meu perfil', 'Nome e papel na família')}${rowLink('#temp-eu', '🪞', 'Meu temperamento', 'Forças, riscos e virtude a cultivar')}${rowLink('#reuniao', '💬', 'Conversa semanal do casal', 'Olhar juntos para cada filho')}${rowLink('#compartilhar', '🔗', 'Compartilhar', 'Enviar ou receber o caminho')}${rowLink('#mais', '⚙️', 'Mais opções', 'Cópia de segurança, servidor e outros')}</div>`, 'eu');
+  <div class="list-rows">${rowLink('#missa', '⛪', 'Missa de domingo', 'Preceito dos pais e da família, com dicas por idade')}${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida, virtude e exame da semana')}${c ? rowLink('#equipe', '🤝', 'Educar ' + esc(c.nome) + ' em equipe', 'Como cada um colabora, combinados e cuidados') : ''}${rowLink('#perfil', '🙂', 'Meu perfil', 'Nome e papel na família')}${rowLink('#temp-eu', '🪞', 'Meu temperamento', 'Forças, riscos e virtude a cultivar')}${rowLink('#reuniao', '💬', 'Conversa semanal do casal', 'Olhar juntos para cada filho')}${rowLink('#familia', '👨‍👩‍👧', 'Família', 'Convidar, servidor e cópia de segurança')}${rowLink('#mais', '⚙️', 'Mais opções', 'Cópia de segurança, servidor e outros')}</div>`, 'eu');
 };
 /* --- Formação dos pais: regra de vida e exame semanal --- */
 const REGRA_ITENS = [
@@ -3279,6 +3330,7 @@ const actions = {
   recusar: el => decidirPedido(el.dataset.id, 'recusar'),
   pedirentrada: () => pedirEntrada(document.getElementById('pn')?.value),
   cancelarpedido: () => cancelarPedido(),
+  convitesair: () => { conviteRecebido = null; salvarConvite(); pedido = null; salvarPedido(); clearInterval(pedidoTimer); welcomeSrv = { url: '', token: '', tutores: null, rows: null, detected: welcomeSrv.detected }; welcomeMode = 'novo'; render(); },
   receive: async el => {
     const f = $('#sf').files[0]; let text = $('#sc').value.trim(); const pass = $('#sp').value;
     if (f) text = await f.text();
@@ -3310,18 +3362,12 @@ const actions = {
   syncnow: () => syncNow(true),
   tojauso: () => { welcomeMode = 'jauso'; render(); },
   restorepaste: () => { const t = $('#bkt').value; if (!t.trim()) { toast('Cole o conteúdo da cópia.'); return; } restoreFromText(t); },
+  welcomeretry: () => { welcomeSrv.buscando = true; render(); buscarFamilia(welcomeSrv.url, welcomeSrv.token); },
   welcomesrv: async el => {
     const url = urlEfetiva($('#wu').value), token = $('#wt').value.trim();
     { const er = palavraErro(token, await servidorNaInternet(url)); if (er) { toast(er); return; } }
     el.disabled = true; el.textContent = 'Buscando…';
-    try {
-      const r = await fetch(url + '/api/caminhos', { headers: { 'X-Compasso-Familia': await authToken(url, token) } });
-      if (!r.ok) throw new Error(await erroSrv(r));
-      const rows = await r.json(); const seen = {};
-      for (const row of rows) { try { row.payload = await abrirSync(row.payload, token); } catch (e) { continue; } const d = row.payload?.de; if (d?.id && !seen[d.id]) seen[d.id] = d; for (const [tid, t] of Object.entries(row.payload?.crianca?.tutores || {})) if (!seen[tid]) seen[tid] = { id: tid, nome: t.nome, papel: t.papel, temp: t.temp || null }; }
-      welcomeSrv = { url, token, rows, tutores: Object.values(seen), detected: welcomeSrv.detected };
-    } catch (e) { toast('Não foi possível falar com o servidor: ' + (e.message || 'falha de conexão')); }
-    render();
+    await buscarFamilia(url, token);
   },
   welcomeas: el => {
     const d = welcomeSrv.tutores.find(t => t.id === el.dataset.id); if (!d) return;
@@ -3329,9 +3375,9 @@ const actions = {
     S.sync = { url: welcomeSrv.url, token: welcomeSrv.token, ultimo: null, auto: true };
     syncing = true; try { for (const row of welcomeSrv.rows) mergeShare(row.payload); } finally { syncing = false; }
     S.current = S.children[0]?.id || null; S.sync.ultimo = now(); saveRaw();
-    toast(`Tudo carregado. Bem-vindo(a) de volta, ${d.nome}.`); location.hash = 'inicio'; render();
+    toast(`Tudo carregado. Bem-vindo(a) de volta, ${d.nome}.`); location.hash = 'inicio'; render(); iniciarTour();
   },
-  welcomenew: () => { S.sync = { url: welcomeSrv.url, token: welcomeSrv.token, ultimo: null, auto: true }; saveRaw(); welcomeMode = 'novo'; render(); toast('Servidor guardado. Crie seu perfil; os caminhos da família chegam em seguida.'); $('#nome')?.focus(); },
+  welcomenew: () => { S.sync = { url: welcomeSrv.url, token: welcomeSrv.token, ultimo: null, auto: true }; saveRaw(); welcomeMode = 'novo'; render(); $('#nome')?.focus(); },
   backup: () => { if (!downloadText(`compasso-copia-${localDate()}.json`, JSON.stringify(S))) toast('Download bloqueado. Use "Copiar cópia".'); },
   backupcopy: () => copyText(JSON.stringify(S)),
   wipe: () => { if (!wipeArm) { wipeArm = true; render(); return; } try { localStorage.removeItem(KEY); } catch (e) { } S = blank(); wipeArm = false; location.hash = ''; render(); }
@@ -3340,7 +3386,7 @@ let forceQuiz = false;
 function restoreFromText(text) {
   try {
     const o = JSON.parse(text.trim());
-    if (o?.app === 'compasso') { toast('Este é um arquivo de compartilhamento (.compasso). Crie seu perfil e use Mais › Compartilhar › Receber.'); return; }
+    if (o?.app === 'compasso') { toast('Este é um arquivo de compartilhamento (.compasso). Crie seu perfil e use Família › Enviar ou receber por arquivo.'); return; }
     if (!o || o.v !== 1 || !('children' in o)) throw 0;
     S = Object.assign(blank(), o); save();
     toast(S.me ? `Cópia restaurada. Bem-vindo(a) de volta, ${S.me.nome}.` : 'Cópia restaurada.');
@@ -3365,8 +3411,10 @@ const forms = {
     const nome = fd.get('nome').trim(), papel = fd.get('papel');
     if (!S.me) S.me = { id: uid(), nome, papel, temp: null, criado: now() }; else Object.assign(S.me, { nome, papel });
     for (const c of S.children) { c.tutores = c.tutores || {}; c.tutores[S.me.id] = { nome, papel, temp: S.me.temp }; }
-    save(); if (S.sync?.url && S.sync?.token && !S.sync.ultimo) { syncNow(true).then(() => { if (S.children.length) { location.hash = 'inicio'; render(); } }); }
-    location.hash = S.children.length ? 'inicio' : 'crianca-nova'; render();
+    save(); const entrando = !!(S.sync?.url && S.sync?.token && !S.sync.ultimo);
+    if (entrando) { location.hash = 'inicio'; render(); syncNow(true).then(() => { if (!S.children.length) location.hash = 'crianca-nova'; render(); }); }
+    else { location.hash = S.children.length ? 'inicio' : 'crianca-nova'; render(); }
+    iniciarTour();
     if (fd.get('onde') === 'servidor' && !S.sync?.token) criarFamilia(fd.get('srv') || '');
   },
   child: (fd, f) => {
@@ -3428,6 +3476,53 @@ const _tempScreen = tempScreen;
 routes['temp-eu'] = () => { if (forceQuiz && !quizAns.length) quizAns = new Array(QUIZ_ADULTO.length).fill(null); return _tempScreen('eu'); };
 routes['temp-crianca'] = () => { if (forceQuiz && !quizAns.length) quizAns = new Array(QUIZ_CRIANCA.length).fill(null); return _tempScreen('crianca'); };
 
+/* ================= Tour guiado (balões) ================= */
+const TOUR_PASSOS = [
+  { t: 'Bem-vindo(a) ao Compasso', x: 'Vamos fazer um passeio rápido de 1 minuto para você saber onde está cada coisa. Dá para pular quando quiser.' },
+  { el: 'nav.bottom a[href="#inicio"]', t: 'Início', x: 'O dia de hoje: o que fazer, o evangelho e os registros rápidos do seu filho.' },
+  { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'A árvore da educação: sono, rotina, alimentação, virtudes… cada trilha no ritmo da idade.' },
+  { el: 'nav.bottom .fab', t: 'Trocar de pessoa', x: 'Toque no logo para trocar de criança ou ver o caminho de outro responsável. Aqui também se cadastra um novo filho.' },
+  { el: 'nav.bottom a[href="#plano"]', t: 'Plano da semana', x: 'Poucas ações por semana, feitas para o seu temperamento e o da criança. No fim, você avalia e o plano se ajusta.' },
+  { el: 'nav.bottom a[href="#diario"]', t: 'Diário', x: 'Anote o que observou. Os dois responsáveis veem o que o outro registra.' },
+  { el: 'header.top .hbtn.fam', t: 'Família', x: 'Aqui você convida o outro responsável, permite pedidos de entrada e vê onde os dados ficam guardados.' },
+  { el: 'header.top .hbtn[href="#mais"]', t: 'Mais', x: 'Evolução, conversa do casal, projeto da família, seu perfil e o resto. Para rever este passeio, procure “Rever o tour” aqui.' }
+];
+let tourI = 0, tourOn = false;
+const tourFeito = () => { try { return localStorage.getItem('compasso.tour') === 'feito'; } catch (e) { return true; } };
+function iniciarTour(forcar) { try { localStorage.setItem('compasso.tour', 'pendente'); } catch (e) { } if (forcar) location.hash = 'inicio'; setTimeout(() => mostrarTour(0), 700); }
+function fecharTour(feito = true) { tourOn = false; document.getElementById('tour')?.remove(); if (feito) try { localStorage.setItem('compasso.tour', 'feito'); } catch (e) { } }
+function mostrarTour(i) {
+  if (!S.me || !document.querySelector('header.top')) { if (S.me) setTimeout(() => mostrarTour(i), 500); return; }
+  tourOn = true; tourI = i;
+  while (i < TOUR_PASSOS.length && TOUR_PASSOS[i].el && !document.querySelector(TOUR_PASSOS[i].el)) i++;
+  if (i >= TOUR_PASSOS.length) { fecharTour(); return; }
+  tourI = i; const p = TOUR_PASSOS[i], alvo = p.el ? document.querySelector(p.el) : null, ult = i === TOUR_PASSOS.length - 1;
+  document.getElementById('tour')?.remove();
+  const d = document.createElement('div'); d.id = 'tour'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Tour do Compasso');
+  d.innerHTML = `<div class="tour-bg"></div>${alvo ? '<div class="tour-ring"></div>' : ''}<div class="tour-bal ${alvo ? '' : 'centro'}"><span class="tour-seta"></span><b>${esc(p.t)}</b><p>${esc(p.x)}</p>
+    <div class="tour-rod"><small>${i + 1} de ${TOUR_PASSOS.length}</small><span><button class="link" data-tour="pular">${ult ? '' : 'Pular'}</button><button data-tour="${ult ? 'fim' : 'prox'}">${ult ? 'Concluir' : i === 0 ? 'Começar' : 'Próximo'}</button></span></div></div>`;
+  document.body.appendChild(d);
+  posicionarTour();
+}
+function posicionarTour() {
+  const d = document.getElementById('tour'); if (!d) return; const p = TOUR_PASSOS[tourI], alvo = p.el ? document.querySelector(p.el) : null;
+  const bal = d.querySelector('.tour-bal'), ring = d.querySelector('.tour-ring'), seta = d.querySelector('.tour-seta');
+  if (!alvo) return;
+  const r = alvo.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, pad = 6;
+  Object.assign(ring.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  const w = Math.min(320, vw - 24); bal.style.width = w + 'px';
+  let left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), vw - w - 12);
+  const abaixo = r.top + r.height / 2 < vh / 2, h = bal.offsetHeight;
+  bal.style.left = left + 'px'; bal.style.top = (abaixo ? Math.min(r.bottom + 14, vh - h - 12) : Math.max(12, r.top - h - 14)) + 'px';
+  seta.style.left = Math.min(Math.max(16, r.left + r.width / 2 - left - 8), w - 32) + 'px';
+  seta.className = 'tour-seta ' + (abaixo ? 'cima' : 'baixo');
+}
+addEventListener('resize', posicionarTour);
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-tour]'); if (!b) return; e.preventDefault(); const a = b.dataset.tour; if (a === 'prox') mostrarTour(tourI + 1); else fecharTour(); });
+document.addEventListener('keydown', e => { if (tourOn && e.key === 'Escape') fecharTour(); });
+Object.assign(actions, { retour: () => iniciarTour(true) });
+try { if (localStorage.getItem('compasso.tour') === 'pendente') setTimeout(() => S.me && mostrarTour(0), 900); } catch (e) { }
+
 load();
 (async () => {
   if (!/^https?:/.test(location.protocol)) return;
@@ -3438,7 +3533,8 @@ load();
     render();
   } catch (e) { }
 })();
-if (conviteRecebido) { if (!S.me) welcomeMode = 'jauso'; else location.hash = 'compartilhar'; }
+if (conviteRecebido) { if (!S.me) welcomeMode = 'jauso'; else location.hash = 'familia'; }
+if (pedido && !S.me) welcomeMode = 'jauso';
 if (pedido && pedido.estado === 'pendente') { if (!S.me) welcomeMode = 'jauso'; iniciarEspera(); }
 setInterval(carregarPedidos, 8000); setTimeout(carregarPedidos, 2500);
 if (S.sync?.url && S.sync?.token) setTimeout(() => syncNow(false), 800);

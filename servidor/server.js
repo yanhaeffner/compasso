@@ -41,7 +41,7 @@ const MANIFEST = JSON.stringify({
   name: 'Compasso', short_name: 'Compasso', lang: 'pt-BR', start_url: './', display: 'standalone',
   background_color: '#fbfaf6', theme_color: '#1d4f91',
   description: 'Educação personalizada e católica, do nascimento à primeira infância.',
-  icons: [{ src: 'icon-512.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: 'icon-maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }]
+  icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: 'icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }, { src: 'icon-512.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
 });
 
 fs.mkdirSync(DATA, { recursive: true });
@@ -253,6 +253,11 @@ async function handler(req, res) {
     if (req.method === 'OPTIONS') return send(res, 204, '');
     if (req.method === 'GET' && ['/', '/index.html', '/Compasso.html'].includes(url.pathname)) return send(res, 200, getApp(), 'text/html; charset=utf-8');
     if (url.pathname === '/manifest.webmanifest') return send(res, 200, MANIFEST, 'application/manifest+json');
+    { // PNG: o iPhone ignora SVG no apple-touch-icon e mostraria só a letra "C"
+      const mm = /^\/(icon-(?:180|192|512|maskable))\.png$/.exec(url.pathname);
+      if (mm) { try { return send(res, 200, fs.readFileSync(path.join(__dirname, 'icons', mm[1] + '.png')), 'image/png', { 'Cache-Control': 'max-age=86400' }); } catch (e) { } }
+    }
+    if (url.pathname === '/apple-touch-icon.png' || url.pathname === '/apple-touch-icon-precomposed.png') { try { return send(res, 200, fs.readFileSync(path.join(__dirname, 'icons', 'icon-180.png')), 'image/png', { 'Cache-Control': 'max-age=86400' }); } catch (e) { } }
     if (url.pathname === '/icon-512.svg' || url.pathname === '/icon-180.svg') return send(res, 200, ICON(512, false), 'image/svg+xml', { 'Cache-Control': 'max-age=86400' });
     if (url.pathname === '/icon-maskable.svg') return send(res, 200, ICON(512, true), 'image/svg+xml', { 'Cache-Control': 'max-age=86400' });
     if (url.pathname === '/favicon.ico') return send(res, 200, ICON(64, false), 'image/svg+xml');
