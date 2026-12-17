@@ -2179,6 +2179,19 @@ routes.plano = () => {
 };
 
 /* --- Diário --- */
+const sem = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const TIPO_PALAVRAS = [
+  ['marco', /pela primeira vez|primeir[oa]s? (passo|palavra|dente|vez)|conquist|aprendeu|engatinh|andou|sentou|sozinh[oa]|falou|disse|dente|rolou|segurou/],
+  ['fe', /\b(reza|rezou|rezamos|oracao|deus|jesus|maria|missa|terco|igreja|santo|santa|evangelho|bencao|batiz|sinal da cruz|anjo)/],
+  ['saude', /febre|remedio|medic|pediatra|vacina|tosse|gripe|resfri|vomit|diarreia|alergia|consulta|hospital|dor de|colica|assadura|exame/],
+  ['sono', /dorm|sono\b|soneca|acordou|despert|berco|ninar|embal|cama\b|pesadelo|ronc/],
+  ['emocao', /birra|chorou|choro|raiva|brav[oa]|medo|ciume|frustr|gritou|grito|bateu|mordeu|feliz|triste|irritad|nervos|abraco|beijo|sorriu|riu\b|gargalh/]
+];
+function tipoAuto(texto) {
+  const t = sem(texto || ''); let best = 'obs', n = 0;
+  for (const [k, re] of TIPO_PALAVRAS) { const m = t.match(new RegExp(re.source, 'g')); if (m && m.length > n) { n = m.length; best = k; } }
+  return best;
+}
 const TIPOS = { obs: 'Observação', sono: 'Sono', emocao: 'Emoções', marco: 'Conquista', fe: 'Fé', saude: 'Saúde' };
 let diarioFiltro = '';
 routes.diario = () => {
@@ -2186,7 +2199,7 @@ routes.diario = () => {
   const items = S.journal.filter(j => j.childId === c.id && (!diarioFiltro || j.tipo === diarioFiltro)).sort((a, b) => (b.data + b.ts).localeCompare(a.data + a.ts));
   return layout(`<h1>Diário de ${esc(c.nome)}</h1>
   <form data-form="journal" class="card">
-    <div class="row"><select name="tipo" aria-label="Tipo" style="flex:1">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" aria-label="Data" style="flex:1"></div>
+    <div class="row"><select name="tipo" aria-label="Tipo" style="flex:1"><option value="auto">Tipo automático</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" aria-label="Data" style="flex:1"></div>
     <label for="jt">O que você observou?</label><textarea id="jt" name="texto" required placeholder="Ex.: Dormiu às 19h40 sem chorar. Pela primeira vez guardou os sapatos sozinho."></textarea>
     <p></p><button type="submit">Registrar</button></form>
   <div class="tabs"><button class="${!diarioFiltro ? 'on' : ''}" data-act="filtro" data-v="">Tudo</button>${Object.entries(TIPOS).map(([k, v]) => `<button class="${diarioFiltro === k ? 'on' : ''}" data-act="filtro" data-v="${k}">${v}</button>`).join('')}</div>
@@ -3020,8 +3033,8 @@ routes.evolucao = () => {
   <div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="ghost" data-act="evcopiar">Copiar resumo do mês</button><button class="ghost" data-act="evimprimir">Imprimir ou salvar em PDF</button></div>`, 'trilhas');
 };
 /* --- Registros rápidos e padrões --- */
-let regAberto = false, regTipo = null, regSel = {};
-const REG_TIPOS = [['birra', '🌧️', 'Birra'], ['refeicao', '🍽️', 'Refeição'], ['soneca', '😴', 'Soneca'], ['noite', '🌙', 'Noite']];
+let regAberto = false, regTipo = null, regSel = {}, regTexto = '';
+const REG_TIPOS = [['birra', '🌧️', 'Birra'], ['refeicao', '🍽️', 'Refeição'], ['soneca', '😴', 'Soneca'], ['noite', '🌙', 'Noite'], ['diario', '📝', 'Diário']];
 const GATILHOS = { fome: 'Fome', sono: 'Sono ou cansaço', nao: 'Ouviu "não"', troca: 'Troca de atividade', frustracao: 'Frustração', ciume: 'Ciúme', outro: 'Outro' };
 const AJUDAS = { colo: 'Colo', acolher: 'Acolher a emoção', distracao: 'Distração', esperar: 'Esperar', calmo: 'Ambiente calmo', nada: 'Nada ajudou' };
 const REFS = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar' };
@@ -3046,6 +3059,9 @@ function regSheet(c) {
   let corpo = '';
   if (!T) corpo = `<div class="rtiles">${REG_TIPOS.map(([k, e, t]) => `<button type="button" class="rt" data-act="regtipo" data-t="${k}"><span>${e}</span><b>${t}</b></button>`).join('')}</div>`;
   else if (T === 'noite') corpo = noiteCard(c);
+  else if (T === 'diario') { const tp = tipoAuto(regTexto); corpo = `<form data-form="diarioauto"><div class="row"><select name="tipo" aria-label="Tipo" style="flex:1"><option value="auto">Tipo automático</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" max="${localDate()}" aria-label="Data" style="flex:1"></div><label for="rdt">O que aconteceu com ${esc(c.nome)}?</label><textarea id="rdt" name="texto" required rows="4" placeholder="Ex.: Pela primeira vez guardou os sapatos sozinho.">${esc(regTexto)}</textarea>
+    <p class="mute" style="margin:8px 0 0">Tipo: <b id="rdtipo">${esc(TIPOS[tp])}</b> <small>(se estiver em automático)</small></p>
+    <p style="margin:12px 0 0"><button type="submit" class="big">Salvar no diário</button></p></form>`; }
   else corpo = (T === 'birra' ? grp('Quanto durou?', 'dur', DUR) + grp('O que parece ter causado?', 'gat', GATILHOS, true) + grp('O que ajudou?', 'aju', AJUDAS, true)
     : T === 'refeicao' ? grp('Qual refeição?', 'ref', REFS) + grp('Como foi?', 'como', COMO_REF) : grp('Como foi a soneca?', 'como', COMO_SON))
     + (T !== 'noite' ? `<p style="margin:16px 0 0"><button class="big" data-act="regsalvar" ${ok ? '' : 'disabled'}>Salvar registro</button></p>` : '');
@@ -3206,7 +3222,7 @@ function render() {
   else if (h === 'crianca-nova') html = routes.crianca('nova');
   else html = (routes[h] || routes.inicio)();
   if (!/^(sono|proj-)/.test(h)) { calAberto = null; projVista = 'lista'; }
-  if (h !== 'inicio') { pilarAberto = null; regAberto = false; regTipo = null; regSel = {}; }
+  if (h !== 'inicio') { pilarAberto = null; regAberto = false; regTipo = null; regSel = {}; regTexto = ''; }
   const _ps = document.querySelector('#psheet .panel')?.scrollTop;
   stopVoz(); $('#app').innerHTML = html; applyPalette(); addVoz();
   if (_ps) { const n = document.querySelector('#psheet .panel'); if (n) n.scrollTop = _ps; }
@@ -3228,7 +3244,7 @@ const actions = {
   evcopiar: async () => { const c = child(), ym = evMes || mesAtual(), tx = relatorioTexto(c, ym, evolucaoDados(c, ym)); try { await navigator.clipboard.writeText(tx); toast('Resumo copiado.'); } catch (e) { if (!downloadText('compasso-relatorio-' + ym + '.txt', tx)) toast('Não foi possível copiar.'); } },
   evimprimir: () => window.print(),
   regabrir: () => { regAberto = true; regTipo = null; regSel = {}; if ((location.hash.slice(1) || 'inicio') !== 'inicio') { location.hash = 'inicio'; return; } render(); },
-  regfechar: () => { regAberto = false; regTipo = null; regSel = {}; render(); },
+  regfechar: () => { regAberto = false; regTipo = null; regSel = {}; regTexto = ''; render(); },
   regtipo: el => { regTipo = el.dataset.t || null; regSel = regTipo === 'refeicao' ? { ref: refPorHora() } : {}; render(); },
   regopt: el => { const k = el.dataset.k, v = el.dataset.v; if (el.dataset.m === '1') { const a = regSel[k] || []; regSel[k] = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; } else regSel[k] = regSel[k] === v ? null : v; const sc = document.querySelector('#rsheet .panel')?.scrollTop; render(); const n = document.querySelector('#rsheet .panel'); if (n && sc) n.scrollTop = sc; },
   regsalvar: () => { const c = child(); if (!regTipo) return; const o = { id: uid(), tipo: regTipo, data: localDate(), hora: horaAgora(), por: S.me.id, ts: now(), ...regSel }; (c.registros = c.registros || []).push(o); c.atualizado = now(); save(); const n = padroes(c).cards.length; regAberto = false; regTipo = null; regSel = {}; render(); toast(n ? 'Registrado. Veja os padrões em Evolução.' : 'Registrado.'); },
@@ -3377,6 +3393,7 @@ function restoreFromText(text) {
 }
 async function restoreBackup(e) { const f = e.target.files[0]; if (f) restoreFromText(await f.text()); }
 
+document.addEventListener('input', e => { if (e.target.id !== 'rdt') return; regTexto = e.target.value; const n = document.getElementById('rdtipo'); if (n) n.textContent = TIPOS[tipoAuto(regTexto)]; });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   if (el.tagName === 'INPUT' && el.type === 'checkbox') { e.preventDefault(); setTimeout(() => actions[el.dataset.act]?.(el), 0); return; }
@@ -3401,7 +3418,8 @@ const forms = {
     c.tutores[S.me.id] = { nome: S.me.nome, papel: S.me.papel, temp: S.me.temp };
     S.current = c.id; save(); toast(novo ? 'Criança cadastrada. O plano da semana está pronto.' : 'Salvo.'); location.hash = 'inicio'; render();
   },
-  journal: (fd, f) => { const c = child(); S.journal.push({ id: uid(), childId: c.id, tipo: fd.get('tipo'), data: fd.get('data') || localDate(), texto: fd.get('texto').trim(), por: S.me.id, autor: S.me.nome, ts: now() }); save(); f.reset(); render(); toast('Registrado.'); },
+  diarioauto: fd => { const c = child(), t = (fd.get('texto') || '').trim(); if (!c || !t) return; const sel = fd.get('tipo'), tp = sel && sel !== 'auto' && TIPOS[sel] ? sel : tipoAuto(t); S.journal.push({ id: uid(), childId: c.id, tipo: tp, data: fd.get('data') || localDate(), texto: t, por: S.me.id, autor: S.me.nome, ts: now() }); save(); regAberto = false; regTipo = null; regTexto = ''; render(); toast('Salvo no diário como ' + TIPOS[tp].toLowerCase() + '.'); },
+  journal: (fd, f) => { const c = child(); S.journal.push({ id: uid(), childId: c.id, tipo: fd.get('tipo') === 'auto' ? tipoAuto(fd.get('texto')) : fd.get('tipo'), data: fd.get('data') || localDate(), texto: fd.get('texto').trim(), por: S.me.id, autor: S.me.nome, ts: now() }); save(); f.reset(); render(); toast('Registrado.'); },
   reuniao: (fd, f) => { const c = child(); const r = { id: uid(), childId: c.id, data: localDate(), por: S.me.id, autor: S.me.nome, meta: fd.get('meta'), quem: fd.get('quem') }; PRINCIPIOS.forEach(p => r[p.id] = fd.get(p.id)); S.reunioes.push(r); save(); render(); toast('Conversa guardada.'); },
   gospnota: (fd, f) => { const c = child(), x = evangelhoDoDia().ev, t = (fd.get('texto') || '').trim(); if (!c || !t) { toast('Escreva ou dite uma frase primeiro.'); return; } S.journal.push({ id: uid(), childId: c.id, tipo: 'fe', data: localDate(), texto: `${x.r}${x.t ? ' · ' + x.t : ''}\n${t}`, por: S.me.id, autor: S.me.nome, ts: now() }); save(); render(); toast('Guardado no diário.'); },
   leitura: fd => { S.leitura = { url: (fd.get('url') || '').trim() }; save(); toast('Endereço salvo.'); },
