@@ -1,6 +1,6 @@
 # Compasso no Fly.io. Passo a passo em DEPLOY.md.
 app = "compasso-edu"
-primary_region = "gru"      # São Paulo
+primary_region = "iad"      # Ashburn (EUA): a região mais próxima do Brasil entre as oferecidas no lançamento pelo GitHub
 
 [build]
   dockerfile = "servidor/Dockerfile"

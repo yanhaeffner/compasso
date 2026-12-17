@@ -12,9 +12,9 @@ limite de tentativas, HTTPS obrigatório, hash lento (scrypt) com segredo do ser
    ```bash
    fly apps create compasso-edu
    ```
-4. Crie o disco persistente (guarda o banco) em São Paulo:
+4. Crie o disco persistente (guarda o banco) em Ashburn (iad):
    ```bash
-   fly volumes create compasso_dados --region gru --size 1
+   fly volumes create compasso_dados --region iad --size 1
    ```
 5. Defina o segredo do servidor. **Anote o valor em lugar seguro** (gerenciador de senhas): se for perdido, as famílias não conseguem mais entrar.
    ```bash
