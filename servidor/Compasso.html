@@ -1185,6 +1185,7 @@ const ICONS = {
   trilhas: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   caminho: '<path d="M12 21v-6"/><path d="M12 15c-4 0-7-2.6-7-6.2A5.6 5.6 0 0 1 12 3.5a5.6 5.6 0 0 1 7 5.3c0 3.600-3 6.200-7 6.200z"/><path d="M12 12l3-3M12 15l-3-3"/>',
   plano: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M8 14l2 2 4-4"/>',
+  evolucao: '<path d="M4 20V4M4 20h16"/><path d="M8 15l4-4 3 3 5-6"/>',
   diario: '<path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
   familia: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500"/><circle cx="17" cy="9" r="2.300"/><path d="M17 14c2.500 0 4.500 1.700 4.500 4.500"/>',
   mais: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
@@ -1547,7 +1548,7 @@ function entradaCard() {
   if (pedido) return pedido.estado === 'recusado'
     ? `<div class="card"><h2>Pedido recusado</h2><p>Um responsável não permitiu a entrada. Se foi engano, peça um novo convite.</p><button class="ghost" data-act="cancelarpedido">Entendi</button></div>`
     : `<div class="card"><h2>Aguardando permissão</h2><p>Pedimos a um responsável da família que permita sua entrada. Ele verá seu nome e este código:</p><code class="big">${esc(pedido.cod)}</code>
-       <p class="mute"><small>Confira com ele que o código na tela dele é o mesmo. Esta tela atualiza sozinha quando ele permitir.</small></p><button class="ghost" data-act="cancelarpedido">Cancelar pedido</button></div>`;
+       <button class="ghost" data-act="cancelarpedido">Cancelar pedido</button></div>`;
   if (conviteRecebido) return `<div class="card"><h2>Você foi convidado para uma família</h2>
     <p>Para proteger os dados da criança, um responsável da família precisa permitir sua entrada.</p>
     <label for="pn">Seu nome</label><input id="pn" autocomplete="given-name" value="${esc(S.me?.nome || '')}" placeholder="Como o outro responsável conhece você">
@@ -1849,14 +1850,14 @@ let shareCache = null;
 const EMOJI = { sono: '🌙', frustracao: '🌧️', expectativas: '🎯', virtudes: '🌱', pais: '🤝', rotina: '🗓️', alimentacao: '🍎', fe: '✝️', marcos: '📏', 'temp-crianca': '🧒', 'temp-eu': '🪞', fundamentos: '📖' };
 const emo = id => EMOJI[id] || '📖';
 const tile = (href, ico, titulo, desc) => `<a class="tile" href="${href}"><div class="ico" aria-hidden="true">${ico}</div><div><b>${titulo}</b><span class="d">${desc}</span></div></a>`;
-const rowLink = (href, ico, titulo, desc) => `<a href="${href}"><div class="ico" aria-hidden="true">${ico}</div><div><b>${titulo}</b><small>${desc}</small></div><span class="chev" aria-hidden="true">›</span></a>`;
+const rowLink = (href, ico, titulo, desc) => `<a href="${href}"><div><b>${titulo}</b>${/</.test(desc || '') ? `<small>${desc}</small>` : ''}</div><span class="chev" aria-hidden="true">›</span></a>`;
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 
 const inicial = n => (n || '?').trim().charAt(0).toUpperCase();
 const corDe = c => (PALETAS[c?.cor] || PALETAS.azul).l;
 function layout(body, tab) {
   const c = child();
-  const tabs = [['inicio', 'Início'], ['caminho', 'Caminho'], null, ['plano', 'Plano'], ['diario', 'Diário']];
+  const tabs = [['inicio', 'Início'], ['caminho', 'Caminho'], null, ['diario', 'Diário'], ['evolucao', 'Evolução']];
   if (tab === 'trilhas' || tab === 'arvore') tab = 'caminho';
   const nome1 = c ? c.nome.trim().split(/\s+/)[0] : 'Família';
   return `<header class="top"><a class="brand" href="#inicio">${LOGO(28)}Compasso</a>
@@ -1888,7 +1889,7 @@ const convitePagina = () => `<main>
   <div class="hero"><div><h1>Compasso</h1><p>Você foi convidado(a) para acompanhar uma família.</p></div>${LOGO(92, 'logo')}</div>
   ${welcomeSrv.convite ? (welcomeSrv.buscando && !welcomeSrv.tutores && !welcomeSrv.erro ? '<div class="card"><h2>Permitido!</h2><p>Buscando a família no servidor…</p></div>'
     : welcomeSrv.erro ? `<div class="card"><h2>Não deu para abrir a família</h2><div class="note warn">${esc(welcomeSrv.erro)}</div><button data-act="welcomeretry">Tentar de novo</button></div>`
-    : `<div class="card"><h2>Quem é você?</h2><p class="mute">Escolha seu nome na lista para continuar de onde parou. Se é a primeira vez que você usa o Compasso, entre como novo responsável.</p>
+    : `<div class="card"><h2>Quem é você?</h2>
       <div class="row">${(welcomeSrv.tutores || []).map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="${welcomeSrv.tutores?.length ? 'ghost' : ''}" data-act="welcomenew">Sou um novo responsável</button></div></div>`)
     : entradaCard()}
   <p class="mute" style="text-align:center"><small>Não é isso? <button class="link" data-act="convitesair">Começar uma família nova</button></small></p></main>`;
@@ -1898,7 +1899,7 @@ routes.boasvindas = () => emConvite() ? convitePagina() : `<main>
     <button type="button" class="${welcomeMode === 'novo' ? 'on' : ''}" data-act="wmode" data-m="novo" aria-pressed="${welcomeMode === 'novo'}">Estou começando</button>
     <button type="button" class="${welcomeMode === 'jauso' ? 'on' : ''}" data-act="wmode" data-m="jauso" aria-pressed="${welcomeMode === 'jauso'}">Entrar numa família</button></div>
   ${welcomeMode === 'novo' ? `<div class="card"><h2>Prazer em conhecer você</h2>
-  <p class="mute">Em poucos minutos o Compasso monta o primeiro plano da sua família. Tudo fica guardado só neste aparelho.</p>
+  
   <form data-form="me">
     <label for="nome">Como podemos chamar você?</label><input id="nome" name="nome" required autocomplete="given-name" placeholder="Seu nome" value="${esc(welcomeSrv.nome || '')}">
     <label>Você é</label>
@@ -1909,9 +1910,9 @@ routes.boasvindas = () => emConvite() ? convitePagina() : `<main>
     <p></p><button type="submit" class="big">Começar</button>
   </form></div>
   <ol class="steps" style="margin:24px 4px"><li><b>Cadastre seu filho</b> ou filha, até na gestação.</li><li><b>Receba um plano</b> pequeno e feito para a idade e o jeito de vocês.</li><li><b>Pratique e avalie</b> a cada semana; o plano cresce com vocês.</li></ol>`
-  : `${entradaCard()}<p class="lead">Traga o que você já tem. Escolha uma das opções abaixo.</p>
+  : `${entradaCard()}
   <details class="fold" open><summary>📁 Tenho uma cópia de segurança</summary><div class="in">
-    <p class="mute">É o arquivo <b>compasso-copia-….json</b> baixado em Mais › Cópia de segurança.</p>
+    
     <label for="bk">Escolher o arquivo</label><input id="bk" type="file" accept=".json,application/json,text/plain">
     <label for="bkt">Ou colar o conteúdo da cópia</label><textarea id="bkt" placeholder='{"v":1,"me":{...}}'></textarea>
     <p></p><button class="ghost" data-act="restorepaste">Restaurar cópia colada</button></div></details>
@@ -2043,7 +2044,7 @@ routes.crianca = (arg) => {
   const c = novo ? { nome: '', nascimento: '', sexo: '', notas: '', desafios: [], perfil: {}, cor: 'azul' } : child();
   const temRetrato = c.perfil?.singularidade || c.perfil?.autonomia || c.perfil?.abertura || c.notas;
   return layout(`<h1>${novo ? 'Vamos conhecer seu filho ou filha' : 'Sobre ' + esc(c.nome)}</h1>
-  <p class="lead">${novo ? 'Só o essencial agora. O resto pode ficar para depois.' : 'Ajuste o que mudou. O plano se adapta.'}</p>
+  
   <form data-form="child" data-id="${novo ? '' : esc(c.id)}">
     <div class="card"><h3>1. Quem é</h3>
       <label for="cn">Nome</label><input id="cn" name="nome" required value="${esc(c.nome)}">
@@ -2055,7 +2056,7 @@ routes.crianca = (arg) => {
       <p class="hint">Marque até onde quiser. O plano semanal começa pelo primeiro marcado.</p>
       <div class="chips">${DESAFIOS.map(d => `<label class="chip"><input type="checkbox" name="desafios" value="${d.id}" ${c.desafios?.includes(d.id) ? 'checked' : ''}><span>${esc(d.nome)}</span></label>`).join('')}</div></div>
     <details class="fold" ${temRetrato && !novo ? 'open' : ''}><summary>3. Retrato do seu filho <small class="mute">· opcional</small></summary><div class="in">
-      <p class="mute">A educação personalizada começa por conhecer. Escreva com liberdade; você pode voltar e mudar.</p>
+      
       <label for="p1">O que o(a) torna único(a)?</label><p class="hint">Gostos, talentos, jeito de ser</p><textarea id="p1" name="singularidade">${esc(c.perfil?.singularidade)}</textarea>
       <label for="p2">O que já faz sozinho(a)?</label><textarea id="p2" name="autonomia">${esc(c.perfil?.autonomia)}</textarea>
       <label for="p3">Como se relaciona com os outros e com Deus?</label><textarea id="p3" name="abertura">${esc(c.perfil?.abertura)}</textarea>
@@ -2070,7 +2071,7 @@ routes.trilhas = () => {
   const c = child(), st = c ? stageOf(c) : STAGES[1];
   const dest = ['sono', 'frustracao', 'rotina', 'virtudes'].map(id => MODULOS.find(m => m.id === id)).filter(Boolean);
   const outros = MODULOS.filter(m => !dest.includes(m));
-  return layout(`<h1>Trilhas</h1><p class="lead">Orientações para a fase ${c ? 'de ' + esc(c.nome) : ''}: <b>${esc(st.nome)}</b>.</p>
+  return layout(`<h1>Trilhas</h1>
   <h2 class="sec" style="margin-top:6px">Comece por aqui</h2>
   <div class="grid">${dest.map(m => tile(`#trilha-${m.id}`, emo(m.id), esc(m.nome), esc(m.desc))).join('')}</div>
   <h2 class="sec">Conhecer melhor</h2>
@@ -2107,7 +2108,7 @@ routes.marcos = () => {
   return layout(`<p><a href="#trilhas">‹ Trilhas</a></p><h1>Marcos do desenvolvimento</h1>
   <div class="tabs">${STAGES.filter(s => MARCOS[s.id]).map(s => `<button class="${s.id === st.id ? 'on' : ''}" data-act="stage" data-stage="${s.id}" data-mod="marcos">${esc(s.curto)}${s.id === real.id ? ' ●' : ''}</button>`).join('')}</div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>${esc(M.ate)}</b><span class="pill">${ok} de ${n}</span></div><div class="bar"><i style="width:${n ? ok / n * 100 : 0}%;background:var(--gold)"></i></div>
-  <p class="mute">A maioria das crianças (cerca de 3 em cada 4) já faz isto ao fim da fase. Cada criança tem seu ritmo; marque o que já observou.</p>${body}</div>
+  ${body}</div>
   <div class="card"><h3>Converse com o pediatra se notar</h3><ul class="list">${ALERTAS.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   <p class="mute"><small>Baseado nos marcos do CDC (2022) e na Caderneta da Criança do Ministério da Saúde. Não é diagnóstico.</small></p></div>`, 'trilhas');
 };
@@ -2160,7 +2161,7 @@ routes.plano = () => {
   const dias = weekDays(pl), nDias = dias.filter(d => d.on).length;
   const fimSemana = [0, 6].includes(new Date().getDay());
   const avaliada = av && Object.keys(av.notas || {}).length;
-  return layout(`<h1>Plano da semana</h1><p class="lead">${fmtDate(pl.semana)} a ${fmtDate(localDate(fim))} · feito para você, ${esc(S.me.nome)}</p>
+  return layout(`<h1>Plano da semana</h1>
   <div class="card" style="margin-top:0"><p class="msg">${nDias ? `${nDias} dia${nDias === 1 ? '' : 's'} com ação nesta semana` : 'A semana está só começando'}</p>
     <div class="days">${dias.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}</i>`).join('')}</div></div>
   ${pl.metas.map(m => `<div class="card"><h3>${esc(m.titulo)}</h3>
@@ -2169,7 +2170,7 @@ routes.plano = () => {
     ${howTo(m)}</div>`).join('')}
   <details class="fold"><summary>📜 Evangelho de cada dia <small class="mute">· virtude do dia</small></summary><div class="in">${gospelWeek(pl)}</div></details>
   <details class="fold" ${(fimSemana || avaliada) ? 'open' : ''}><summary>${avaliada ? '✅' : '📝'} Avaliar a semana ${avaliada ? '<small class="mute">· feita</small>' : fimSemana ? '' : '<small class="mute">· no fim da semana</small>'}</summary><div class="in">
-  <p class="mute">O plano seguinte se ajusta: o que foi difícil fica mais simples, o que foi bem avança.</p>
+  
   <form data-form="aval" data-plan="${esc(pl.key)}">
     ${pl.metas.map(m => `<label>${esc(m.titulo)}</label><div class="scale">${['Não deu', 'Difícil', 'Razoável', 'Bem', 'Muito bem'].map((e, v) => `<button type="button" class="${av?.notas?.[m.id] === v + 1 ? 'on' : ''}" data-act="nota" data-meta="${m.id}" data-v="${v + 1}">${e}</button>`).join('')}</div>`).join('')}
     <label for="af">O que funcionou?</label><textarea id="af" name="funcionou">${esc(av?.funcionou)}</textarea>
@@ -2204,24 +2205,23 @@ routes.diario = () => {
     <div class="row"><select name="tipo" aria-label="Tipo" style="flex:1"><option value="auto">Tipo automático</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" aria-label="Data" style="flex:1"></div>
     <label for="jt">O que você observou?</label><textarea id="jt" name="texto" required placeholder="Ex.: Dormiu às 19h40 sem chorar. Pela primeira vez guardou os sapatos sozinho."></textarea>
     <p></p><button type="submit">Registrar</button></form>
+  ${padroesBloco(c)}
   <div class="tabs"><button class="${!diarioFiltro ? 'on' : ''}" data-act="filtro" data-v="">Tudo</button>${Object.entries(TIPOS).map(([k, v]) => `<button class="${diarioFiltro === k ? 'on' : ''}" data-act="filtro" data-v="${k}">${v}</button>`).join('')}</div>
-  <div class="card">${items.length ? items.map(j => `<div class="entry"><small class="mute">${fmtDate(j.data)} · ${esc(TIPOS[j.tipo] || j.tipo)} · ${esc(j.autor || '')}</small><p style="margin:4px 0;white-space:pre-wrap">${esc(j.texto)}</p>${j.por === S.me.id ? `<button class="ghost" style="min-height:32px;padding:2px 10px;font-size:13px" data-act="deljournal" data-id="${esc(j.id)}">Apagar</button>` : ''}</div>`).join('') : '<p class="mute">Nada registrado ainda. Pequenas observações, ao longo do tempo, revelam quem seu filho é.</p>'}</div>`, 'diario');
+  <div class="card">${items.length ? items.map(j => `<div class="entry"><small class="mute">${fmtDate(j.data)} · ${esc(TIPOS[j.tipo] || j.tipo)} · ${esc(j.autor || '')}</small><p style="margin:4px 0;white-space:pre-wrap">${esc(j.texto)}</p>${j.por === S.me.id ? `<button class="ghost" style="min-height:32px;padding:2px 10px;font-size:13px" data-act="deljournal" data-id="${esc(j.id)}">Apagar</button>` : ''}</div>`).join('') : ''}</div>`, 'diario');
 };
 
 /* --- Conversa semanal do casal --- */
-routes.reuniao = () => {
-  const c = child(); if (!c) return routes.inicio();
+function reuniaoBloco(c) {
   const hist = S.reunioes.filter(r => r.childId === c.id).sort((a, b) => b.data.localeCompare(a.data));
-  return layout(`<h1>Conversa semanal sobre ${esc(c.nome)}</h1>
-  <p>Uma vez por semana, os pais se sentam com calma, sem telas, para olhar juntos para cada filho. É o coração da educação personalizada em família.</p>
-  <ol class="steps"><li>Comecem com uma breve oração, pedindo luz ao Espírito Santo.</li><li>Agradeçam algo bom que cada um viu na semana.</li><li>Respondam juntos às perguntas abaixo.</li><li>Combinem uma meta comum e quem faz o quê.</li></ol>
+  return `<ol class="steps"><li>Comecem com uma breve oração, pedindo luz ao Espírito Santo.</li><li>Agradeçam algo bom que cada um viu na semana.</li><li>Respondam juntos às perguntas abaixo.</li><li>Combinem uma meta comum e quem faz o quê.</li></ol>
   <form data-form="reuniao" class="card">
     ${PRINCIPIOS.map(p => `<label for="r-${p.id}">${esc(p.nome)}: ${esc(p.pergunta)}</label><textarea id="r-${p.id}" name="${p.id}"></textarea>`).join('')}
     <label for="r-meta">Nossa meta comum para a próxima semana</label><input id="r-meta" name="meta">
     <label for="r-quem">Quem faz o quê</label><input id="r-quem" name="quem">
     <p></p><button type="submit">Guardar conversa</button></form>
-  ${hist.length ? `<div class="card"><h2>Conversas anteriores</h2>${hist.map(r => `<div class="entry"><b>${fmtDate(r.data)}</b> <small class="mute">${esc(r.autor || '')}</small>${r.meta ? `<p style="margin:4px 0">Meta: ${esc(r.meta)}${r.quem ? ' · ' + esc(r.quem) : ''}</p>` : ''}${PRINCIPIOS.filter(p => r[p.id]).map(p => `<p style="margin:2px 0"><small><b>${esc(p.nome)}:</b> ${esc(r[p.id])}</small></p>`).join('')}</div>`).join('')}</div>` : ''}`, 'mais');
-};
+  ${hist.length ? `<div class="card"><h2>Conversas anteriores</h2>${hist.map(r => `<div class="entry"><b>${fmtDate(r.data)}</b> <small class="mute">${esc(r.autor || '')}</small>${r.meta ? `<p style="margin:4px 0">Meta: ${esc(r.meta)}${r.quem ? ' · ' + esc(r.quem) : ''}</p>` : ''}${PRINCIPIOS.filter(p => r[p.id]).map(p => `<p style="margin:2px 0"><small><b>${esc(p.nome)}:</b> ${esc(r[p.id])}</small></p>`).join('')}</div>`).join('')}</div>` : ''}`;
+}
+routes.reuniao = () => routes.equipe();
 
 /* --- Sono: indicação de método, passo da semana e anotação das noites --- */
 const SONO_Q = [
@@ -2315,7 +2315,7 @@ function calHtml(c) {
   <p class="calleg"><span><u class="f"></u>Feriado</span><span><u class="c"></u>Data católica</span><span><i class="lp"></i>Preparação</span><span><i class="lm"></i>Método</span><span>${MOON}&nbsp;Meta</span></p>
   ${lista.length ? `<ul class="calm">${lista.map(({ d, e }) => `<li><b>${d}</b> ${esc(e.n.join(' · '))}${e.f && !e.n.some(n => /ponto facultativo/.test(n)) ? ' <small>feriado</small>' : ''}</li>`).join('')}</ul>` : ''}
   ${sel ? `<div class="calsel"><b>${esc(wd.charAt(0).toUpperCase() + wd.slice(1))}, ${esc(fmtDate(sel))}</b>${pr ? `<br><small class="mute">${pr}</small>` : ''}</div>` : '<p class="mute" style="margin:10px 0 0"><small>Toque em um dia para escolher.</small></p>'}
-  ${sel ? (() => { const mc = [['Início do método', sel], ...Array.from({ length: sem }, (_, i) => [i === sem - 1 ? 'Meta: fim do cronograma' : `Fim da semana ${i + 1}`, addD(sel, (i + 1) * 7)])]; return `<div class="calproj"><b>Projeção de evolução</b><p class="mute" style="margin:2px 0 8px"><small>Quanto do caminho se espera ter percorrido em cada marco. Depois do início, o Compasso compara com o que vocês fizeram.</small></p>${mc.map(([t, d]) => `<div class="cpr"><span>${esc(t)}<small>${esc(dcurto(d))}</small></span><span class="cpb"><i style="width:${pct(d)}%"></i></span><b>${pct(d)}%</b></div>`).join('')}</div>`; })() : ''}
+  ${sel ? (() => { const mc = [['Início do método', sel], ...Array.from({ length: sem }, (_, i) => [i === sem - 1 ? 'Meta: fim do cronograma' : `Fim da semana ${i + 1}`, addD(sel, (i + 1) * 7)])]; return `<div class="calproj"><b>Projeção de evolução</b>${mc.map(([t, d]) => `<div class="cpr"><span>${esc(t)}<small>${esc(dcurto(d))}</small></span><span class="cpb"><i style="width:${pct(d)}%"></i></span><b>${pct(d)}%</b></div>`).join('')}</div>`; })() : ''}
   ${av ? `<div class="note ${av.t === 'ok' ? 'ok' : ''}">${esc(av.x)}</div>` : ''}
   <p style="margin:12px 0 0"><input type="hidden" name="data" value="${esc(sel || '')}"><button type="submit" ${sel ? '' : 'disabled'}>${cx.planejado ? 'Mudar a data' : 'Marcar esta data'}</button></p>`;
 }
@@ -2326,7 +2326,7 @@ function sonoAgenda(c) {
   return `<h2 class="sec">${s.ativo ? 'Data de início' : 'Quando vocês querem começar?'}</h2><div class="card" style="margin-top:0">
   ${pr ? `<p style="margin-top:0;font-size:19px"><b>${esc(fmtDate(s.planejado))}</b> · faltam ${pr.dias} ${pr.dias === 1 ? 'dia' : 'dias'}</p><p>${esc(pr.prazo)} Até lá o plano da semana traz a preparação, e a data entra no calendário do celular se vocês quiserem.</p>
   <div class="note"><b>${esc(pr.t)}</b><ol class="steps">${pr.a.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
-  <p class="mute" style="margin:0 0 12px"><small>Anotem as noites desde já: o que vocês anotam antes de começar vira a base para ver a melhora.</small></p>` : `<p class="mute" style="margin-top:0">Marcar uma data dá tempo de preparar a base: ritmo do dia, ritual e acordo do casal. Com 2 semanas ou mais, vocês começam com tudo pronto.</p>`}
+  ` : ``}
   ${pr ? `<p style="margin:0 0 6px"><b>No calendário</b></p><ul class="calph">${sonoFases(c).map(f => `<li><b>${esc(f.t)}</b><span>${f.de === f.ate ? esc(dcurto(f.de)) : esc(dcurto(f.de)) + ' a ' + esc(dcurto(f.ate))}</span></li>`).join('')}<li><b>Começa o método</b><span>${esc(dcurto(s.planejado))}</span></li></ul>` : ''}
   ${calShow('sono', s.ativo) ? `<p style="margin:0 0 8px"><b>Escolha o dia de início</b></p><form data-form="sonodata"><div id="cal-box" class="cal">${calHtml(c)}</div></form>
   <p class="mute" style="margin:14px 0 8px"><small>Ou escolha rápido</small></p><div class="chips">${q(7, 'Em 1 semana')}${q(14, 'Em 2 semanas')}${q(30, 'Em 1 mês')}</div>
@@ -2428,7 +2428,7 @@ routes.sono = () => {
     <p style="margin:12px 0 0">${sq.i ? '<button class="link" data-act="sqback">‹ Voltar</button> · ' : ''}<button class="link" data-act="sqcancel">Cancelar</button></p></div>`, 'trilhas');
   }
   if (!c.sono) return layout(`${back}<h1>Qual método de sono combina com vocês?</h1>
-    <p class="lead">Cada família e cada criança é diferente. Respondam algumas perguntas e o Compasso indica o método mais adequado para ${esc(c.nome)}, e ajusta o plano a partir dele.</p>
+    
     ${mo < 4 ? `<div class="note">${esc(c.nome)} ainda tem menos de 4 meses. O Compasso não indica treino de sono nessa idade. Vamos cuidar do ritmo e do ritual.</div><button class="big" data-act="sqstart">Seguir com rotina e ritmo</button>` : `<button class="big" data-act="sqstart">Começar (1 minuto)</button>`}
     <p class="mute"><small>Orientação educativa, não substitui o pediatra. O Compasso não recomenda deixar a criança chorar sem acolhimento.</small></p>`, 'trilhas');
   const s = c.sono, M = SONO_METODOS[s.metodo], res = sonoIndica(c, s.resp || {}), indicado = res.ranking[0] === s.metodo, sp = sonoPassoAtual(c), tend = sonoTend(c);
@@ -2470,8 +2470,8 @@ routes.projeto = () => {
   const f = S.familia, c = child(), sel = f.virtudes || [], ar = f.areas || {}, atual = c ? currentPlan(c).metas.find(m => m.tipo === 'virtude') : null;
   const perg = ['Como queremos que nosso filho se lembre da nossa casa quando for adulto?', 'Quais são as 3 coisas que não negociamos na educação?', 'Em que cada um de nós quer melhorar como pai ou mãe?', 'O que vamos fazer quando discordarmos na frente da criança?', 'Como a fé vai estar presente no dia a dia, e não só no domingo?'];
   return layout(`<p><a href="#mais">‹ Mais</a></p><h1>Projeto educativo da família</h1>
-  <p class="lead">O projeto diz para onde vocês querem ir. O plano semanal do Compasso passa a nascer dele: as virtudes que vocês escolhem entram nas metas da semana.</p>
-  <details class="how" data-k="proj-perg" ${openState['proj-perg'] ? 'open' : ''}><summary>Perguntas para conversar a dois</summary><ul class="list">${perg.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="font-size:15px">Sentem sem pressa, sem as crianças por perto. Escrevam o que concordarem. Depois cada um pode ajustar aqui.</p></details>
+  
+  <details class="how" data-k="proj-perg" ${openState['proj-perg'] ? 'open' : ''}><summary>Perguntas para conversar a dois</summary><ul class="list">${perg.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
   <form data-form="familia" class="card">
     <label for="fm">Nossa missão como família</label><textarea id="fm" name="missao" placeholder="Ex.: Ser uma família que ama a Deus, se serve com alegria e acolhe quem chega.">${esc(f.missao)}</textarea>${frasesBar('fm')}
     <label>Virtudes que queremos cultivar <small class="mute">(até 5)</small></label>
@@ -2539,7 +2539,7 @@ routes.familia = () => {
       <button class="ghost" data-act="sairfamilia">${sairArm ? 'Toque de novo para confirmar' : 'Voltar a usar só neste aparelho'}</button></div></details>` : ''}
     <details class="fold"><summary>Apagar tudo</summary><div class="in"><button class="danger" data-act="wipe">${wipeArm ? 'Toque de novo para apagar tudo' : 'Apagar todos os dados deste aparelho'}</button></div></details></div>`;
   const arquivo = `<details class="fold"><summary>📁 Enviar ou receber por arquivo (sem servidor)</summary><div class="in">
-    <p class="mute">Envia o caminho de um filho protegido por palavra-passe. Útil quando não há servidor.</p>
+    
     ${c ? `<h3>Enviar ${esc(c.nome)}</h3>${shareCache && shareCache.childId === c.id ? `<p>Palavra-passe (diga pessoalmente ou por telefone, não junto com o arquivo):</p><code class="big">${esc(shareCache.pass)}</code>
       <div class="row" style="margin-top:12px">${canShareFiles ? '<button data-act="sharenative">Enviar por aproximação</button>' : ''}<button class="${canShareFiles ? 'ghost' : ''}" data-act="sharefile">Baixar arquivo</button><button class="ghost" data-act="sharecopy">Copiar código</button></div>`
       : `<button class="ghost" data-act="sharemake">Preparar envio</button>`}` : ''}
@@ -2576,7 +2576,7 @@ let wipeArm = false;
 routes.mais = () => layout(`<h1>Mais</h1>
   <div class="list-rows">${rowLink('#familia', '👨‍👩‍👧', 'Família', pedidosPend.length ? `<b>${pedidosPend.length} pedido${pedidosPend.length > 1 ? 's' : ''} de entrada</b> · convidar, servidor e dados` : 'Quem está aqui, convidar, servidor e cópia de segurança')}</div>
   <h2 class="sec">Acompanhar</h2>
-  <div class="list-rows">${rowLink('#evolucao', '📈', 'Evolução e relatório', 'O mês da criança e de cada responsável')}${rowLink('#equipe', '🤝', 'Educar em equipe', 'Pai e mãe juntos: papéis, combinados e cuidados')}${rowLink('#reuniao', '💬', 'Conversa semanal do casal', 'Olhar juntos para cada filho')}${rowLink('#projeto', '🏡', 'Projeto educativo da família', 'Missão, valores e metas do ano')}</div>
+  <div class="list-rows">${rowLink('#evolucao', '📈', 'Evolução e relatório', 'O mês da criança e de cada responsável')}${rowLink('#equipe', '🤝', 'Educar em equipe', 'Pai e mãe juntos: papéis, combinados e cuidados')}${rowLink('#projeto', '🏡', 'Projeto educativo da família', 'Missão, valores e metas do ano')}</div>
   ${temaCard()}
   <h2 class="sec">Para mim</h2>
   <div class="list-rows">${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida dos pais, virtude e exame semanal')}${rowLink('#perfil', '🙂', 'Meu perfil', `${esc(S.me.nome)} · ${esc(tempName(S.me.temp))}`)}</div>
@@ -2585,7 +2585,7 @@ routes.mais = () => layout(`<h1>Mais</h1>
   <h2 class="sec">Aprender e ajustar</h2>
   <div class="list-rows">${rowLink('#fundamentos', '📖', 'Fundamentos', 'Por que o Compasso propõe o que propõe')}<a href="#mais" data-act="retour"><div class="ico" aria-hidden="true">🎈</div><div><b>Rever o tour</b><small>Um passeio rápido pelas telas do Compasso</small></div><span class="chev" aria-hidden="true">›</span></a></div>
   <details class="fold"><summary>📜 Leitura do evangelho e voz</summary><div class="in">
-    <p class="mute">O botão “Ler o evangelho do dia” abre este endereço. Por padrão é a página “Palavra do dia” do Vatican News, que muda a cada dia. Se quiser outro site, use {AAAA}, {MM} e {DD} no lugar do ano, mês e dia.</p>
+    
     <form data-form="leitura"><label for="lu">Endereço para ler o evangelho</label><input id="lu" name="url" inputmode="url" placeholder="${LEITURA_PADRAO}" value="${esc(S.leitura?.url || '')}"><p></p><button type="submit" class="ghost">Salvar</button></form>
     <p class="mute" style="margin-top:16px"><small>🎤 O ditado por voz usa o serviço do navegador e exige HTTPS ou localhost. Em http pela rede de casa, use o microfone do teclado do celular.</small></p></div></details>
   <p class="mute" style="text-align:center"><small>Compasso · versão 0.2 · Ad maiorem Dei gloriam</small></p>`, 'mais');
@@ -2633,27 +2633,26 @@ routes.equipe = () => {
   const item = x => `<div class="entry"><div class="row sb"><span><span class="pill">${esc(x.tipo || '')}</span></span><button class="link" data-act="delcuidado" data-id="${esc(x.id)}" aria-label="Remover">Remover</button></div><p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.texto)}</p><small class="mute">${esc(x.autor || '')}</small></div>`;
   const div = c.divisao || {};
   return layout(`<p><a href="#eu">‹ Eu</a></p><h1>Educar ${esc(c.nome)} em equipe</h1>
-  <p class="lead">Cada um tem um jeito de educar. Juntos, vocês se completam.</p>
-  ${outros.length ? '' : `<a class="next" href="#familia"><span class="kick">Convide quem educa com você</span><b>Traga o outro responsável</b><span class="d">Compartilhe o caminho de ${esc(c.nome)} por arquivo ou pelo servidor da família. Cada um continua com seu plano, e vocês veem o progresso juntos.</span><span class="go">Convidar ›</span></a>`}
+  
   ${tut.map(cartao).join('')}
   ${par ? `<h2 class="sec">Nossa combinação</h2><div class="card" style="margin-top:0"><p><b>O que vocês têm de bom juntos</b><br>${esc(par[0])}</p><p><b>Ponto de atenção</b><br>${esc(par[1])}</p><div class="note"><b>Como colaborar:</b> ${esc(par[2])}</div></div>` : outros.length ? '<div class="note">Quando os dois fizerem o questionário de temperamento, aqui aparece como vocês se completam e no que prestar atenção.</div>' : ''}
   <h2 class="sec">Minha relação com ${esc(c.nome)}</h2>
-  <form data-form="equipe" class="card" style="margin-top:0"><p class="mute" style="margin-top:0">Só você edita esta parte. O outro responsável vê.</p>
+  <form data-form="equipe" class="card" style="margin-top:0">
     <label for="ef">O que mais funciona entre nós?</label><textarea id="ef" name="funciona" style="min-height:76px">${esc(minha.funciona)}</textarea>
     <label for="ed">O que mais me desafia com ${esc(c.nome)}?</label><textarea id="ed" name="desafia" style="min-height:76px">${esc(minha.desafia)}</textarea>
     <p></p><button class="ghost" type="submit">Salvar</button></form>
   <h2 class="sec">Quem faz o quê</h2>
-  <div class="card" style="margin-top:0"><p class="mute" style="margin-top:0">Combinem a divisão. Cada área tem um responsável principal, e o outro apoia.</p>
+  <div class="card" style="margin-top:0">
     ${AREAS_EQUIPE.map(a => `<div class="entry"><label style="margin:0 0 6px" for="dv-${esc(a)}">${esc(a)}</label><select id="dv-${esc(a)}" data-div="${esc(a)}"><option value="">Ainda não combinamos</option><option value="juntos" ${div[a]?.quem === 'juntos' ? 'selected' : ''}>Juntos</option>${tut.map(([id, t]) => `<option value="${esc(id)}" ${div[a]?.quem === id ? 'selected' : ''}>${esc(quem(id))}</option>`).join('')}</select></div>`).join('')}</div>
   <h2 class="sec">Combinados do casal</h2>
-  <div class="card" style="margin-top:0"><p class="mute" style="margin-top:0">Poucos limites e regras que os dois cumprem do mesmo jeito. Escolher 3 é um bom começo.</p>
+  <div class="card" style="margin-top:0">
     ${comb.length ? comb.map(item).join('') : '<p class="mute">Ainda sem combinados.</p>'}
     <form data-form="cuidado" data-k="combinado"><input type="hidden" name="tipo" value="Combinado"><label for="cb1">Novo combinado</label><textarea id="cb1" name="texto" required style="min-height:64px" placeholder="Ex.: Nada de telas durante as refeições, nem para nós."></textarea><p></p><button class="ghost" type="submit">Adicionar combinado</button></form></div>
   <h2 class="sec">Cuidados especiais</h2>
-  <div class="card" style="margin-top:0"><p class="mute" style="margin-top:0">Alergias, remédios, medos, o que acalma, o que evitar. Tudo o que o outro precisa saber para cuidar bem.</p>
+  <div class="card" style="margin-top:0">
     ${cuid.length ? cuid.map(item).join('') : '<p class="mute">Ainda sem registros.</p>'}
     <form data-form="cuidado" data-k="cuidado"><label for="cc1">Tipo</label><select id="cc1" name="tipo">${TIPOS_CUIDADO.map(t => `<option>${t}</option>`).join('')}</select><label for="cc2">O que o outro precisa saber</label><textarea id="cc2" name="texto" required style="min-height:64px" placeholder="Ex.: Alergia a ovo. Acalma com a música baixinha."></textarea><p></p><button class="ghost" type="submit">Adicionar</button></form></div>
-  <p style="text-align:center"><a href="#reuniao">Marcar a conversa semanal do casal ›</a></p>`, 'eu');
+  <details class="fold" data-k="reuniao" ${openState.reuniao ? 'open' : ''}><summary>Conversa semanal do casal</summary><div class="in">${reuniaoBloco(c)}</div></details>`, 'eu');
 };
 
 /* --- Nós dois e a criança: como os perfis se relacionam --- */
@@ -2686,7 +2685,7 @@ routes.responsavel = id => {
   + '<h2 class="sec">Entre vocês dois</h2>'
   + (par ? '<div class="card" style="margin-top:0"><p><b>O que têm de bom juntos</b><br>' + esc(par[0]) + '</p><p><b>Ponto de atenção</b><br>' + esc(par[1]) + '</p><div class="note"><b>Como colaborar:</b> ' + esc(par[2]) + '</div></div>'
     + '<div class="card"><p style="margin-top:0"><b>' + esc(me.nome) + ' pode ajudar ' + esc(t.nome) + ' com</b></p><ul class="list">' + TM.forcas.slice(0, 3).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><p><b>' + esc(t.nome) + ' pode ajudar ' + esc(me.nome) + ' com</b></p><ul class="list">' + TO.forcas.slice(0, 3).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
-    : '<p class="mute">Quando os dois fizerem o questionário de temperamento, aparece aqui como vocês se completam.</p>')
+    : '')
   + '<h2 class="sec">Vocês dois com ' + esc(c.nome) + '</h2>'
   + '<div class="card" style="margin-top:0">'
   + (TM && TC ? '<p style="margin-top:0"><b>' + esc(me.nome) + ' e ' + esc(c.nome) + '</b><br>' + esc(TEMP_COMBO[mt.primario][ct.primario]) + '</p>' : '<p class="mute" style="margin-top:0">' + esc(me.nome) + ' e ' + esc(c.nome) + ': falta um questionário.</p>')
@@ -2749,10 +2748,10 @@ routes['caminho-lista'] = () => {
   const ps = projetosDe(c), st = stageOf(c);
   const bloco = pil => {
     const lista = ps.filter(x => x.p.pilar === pil.id).sort((a, b) => (ORD_EST[a.estado] - ORD_EST[b.estado]) || b.score - a.score);
-    return `<h2 class="sec">${pil.e} ${esc(pil.nome)} <span class="pill">${esc(pil.papel.toLowerCase())}</span></h2><p class="mute" style="margin:-4px 4px 10px;font-size:15.5px">${esc(pil.desc)}</p>
-    <div class="list-rows">${lista.length ? lista.map(({ p, estado }) => rowLink(projHref(p), p.e, esc(p.nome), `<span class="est est-${estado}">${esc(projStatus(c, p, estado))}</span> · ${esc(p.virtude)}`)).join('') : '<div style="padding:14px 16px" class="mute">Nada sugerido para esta fase.</div>'}</div>`;
+    return `<h2 class="sec">${pil.e} ${esc(pil.nome)} <span class="pill">${esc(pil.papel.toLowerCase())}</span></h2>
+    <div class="list-rows">${lista.length ? lista.map(({ p, estado }) => rowLink(projHref(p), p.e, esc(p.nome), `<span class="est est-${estado}">${esc(projStatus(c, p, estado))}</span>`)).join('') : '<div style="padding:14px 16px" class="mute">Nada sugerido para esta fase.</div>'}</div>`;
   };
-  return layout(`<h1>O caminho de ${esc(c.nome)}</h1><p class="lead">Quatro pilares e os projetos de cada fase: ${esc(st.curto)}. Quem decide são vocês.</p>
+  return layout(`<h1>O caminho de ${esc(c.nome)}</h1>
   ${segCaminho('lista')}${projetoFamiliaCard()}
   <div class="list-rows slim">${rowLink('#evolucao', '📈', 'Evolução e relatório do mês', 'O que foi feito, o que melhorou e onde ter atenção')}</div>
   ${['fe', 'vinculo', 'corpo', 'carater'].map(id => bloco(PILARES.find(p => p.id === id))).join('')}
@@ -2795,12 +2794,12 @@ function arvoreSvg(c) {
 routes.caminho = () => {
   const c = child(); if (!c) return routes.inicio();
   const fr = PROJETOS.filter(p => c.projetos?.[p.id]?.estado === 'concluido'), mk = Object.values(S.marcos[c.id] || {}).filter(x => x.v).length, ativos = projetosDe(c).filter(x => x.estado === 'ativo' && !x.p.habito).length;
-  return layout(`<h1>A árvore de ${esc(c.nome)}</h1><p class="lead">A formação da pessoa inteira, para a santidade. Toque num projeto para abrir.</p>
+  return layout(`<h1>A árvore de ${esc(c.nome)}</h1>
   ${segCaminho('arvore')}
   <div class="card treec">${arvoreSvg(c)}
     <p class="calleg" style="justify-content:center"><span><i class="tl1 ta"></i>Em andamento</span><span><i class="tl1 tp"></i>Começa logo</span><span><i class="tl1 ts"></i>Sugerido</span><span><i class="tl1 tc"></i>Fruto: conquistado</span></p></div>
   <div class="card"><p style="margin-top:0"><b>${fr.length}</b> ${fr.length === 1 ? 'hábito conquistado' : 'hábitos conquistados'} · <b>${ativos}</b> ${ativos === 1 ? 'projeto' : 'projetos'} em andamento · <b>${mk}</b> ${mk === 1 ? 'marco' : 'marcos'} do desenvolvimento</p>
-    ${fr.length ? `<ul class="list">${fr.map(p => `<li>${p.e} <b>${esc(p.fruto)}</b>: consolidou ${esc(p.virtude.toLowerCase())}</li>`).join('')}</ul>` : '<p class="mute" style="margin:0">Quando um projeto for conquistado, ele vira um fruto aqui, com a virtude que ajudou a consolidar.</p>'}</div>
+    ${fr.length ? `<ul class="list">${fr.map(p => `<li>${p.e} <b>${esc(p.fruto)}</b>: consolidou ${esc(p.virtude.toLowerCase())}</li>`).join('')}</ul>` : ''}</div>
   <h2 class="sec">Como ler a árvore</h2>
   <div class="card" style="margin-top:0"><ul class="list">
     <li><b>Raízes, a fé:</b> invisíveis e essenciais. Sem elas, nada se sustenta.</li>
@@ -2852,7 +2851,7 @@ routes.proj = id => {
   const porque = [`Costuma fazer sentido entre ${idadeTxt(p.idade[0])} e ${idadeTxt(p.idade[1])}.`, c.desafios?.includes(p.desafio) ? 'Vocês marcaram como desafio.' : '', DEFAULT_DESAFIO[st.id] === p.desafio ? `É um foco comum na fase ${st.curto}.` : '', ({ colerico: ['obediencia', 'birras'], melancolico: ['separacao', 'tempo'], sanguineo: ['rotina', 'obediencia'], fleumatico: ['fala', 'alimentacao'] }[t] || []).includes(p.id) ? `Combina com o jeito ${TEMPS[t].nome.toLowerCase()} de ${c.nome}.` : ''].filter(Boolean);
   const dias = reg.estado === 'planejado' && reg.inicio ? diasAte(reg.inicio) : 0;
   const agenda = est === 'concluido' ? '' : `<h2 class="sec">${est === 'ativo' ? 'Recomeçar com data' : 'Quando vocês querem começar?'}</h2><div class="card" style="margin-top:0">
-    ${est === 'planejado' ? `<p style="margin-top:0;font-size:19px"><b>${esc(fmtDate(reg.inicio))}</b> · faltam ${dias} ${dias === 1 ? 'dia' : 'dias'}</p><p class="mute">Até lá o plano da semana traz a preparação.</p><p style="margin:0 0 6px"><b>No calendário</b></p><ul class="calph">${fasesDe(reg.inicio, true).map(f => `<li><b>${esc(f.t)}</b><span>${f.de === f.ate ? esc(dcurto(f.de)) : esc(dcurto(f.de)) + ' a ' + esc(dcurto(f.ate))}</span></li>`).join('')}<li><b>Começa o projeto</b><span>${esc(dcurto(reg.inicio))}</span></li></ul>` : '<p class="mute" style="margin-top:0">Marcar uma data dá tempo de preparar a base antes. Com 2 semanas ou mais, vocês começam com tudo pronto.</p>'}
+    ${est === 'planejado' ? `<p style="margin-top:0;font-size:19px"><b>${esc(fmtDate(reg.inicio))}</b> · faltam ${dias} ${dias === 1 ? 'dia' : 'dias'}</p><p class="mute">Até lá o plano da semana traz a preparação.</p><p style="margin:0 0 6px"><b>No calendário</b></p><ul class="calph">${fasesDe(reg.inicio, true).map(f => `<li><b>${esc(f.t)}</b><span>${f.de === f.ate ? esc(dcurto(f.de)) : esc(dcurto(f.de)) + ' a ' + esc(dcurto(f.ate))}</span></li>`).join('')}<li><b>Começa o projeto</b><span>${esc(dcurto(reg.inicio))}</span></li></ul>` : ''}
     ${calShow(id, est === 'ativo') ? `<p style="margin:0 0 8px"><b>Escolha o dia de início</b></p><form data-form="sonodata"><div id="cal-box" class="cal">${calHtml(c)}</div></form>
     <p class="mute" style="margin:14px 0 8px"><small>Ou escolha rápido</small></p><div class="chips">${[[7, 'Em 1 semana'], [14, 'Em 2 semanas'], [30, 'Em 1 mês']].map(([n, tx]) => `<button type="button" class="ghost" data-act="sonoem" data-d="${n}">${tx}</button>`).join('')}</div>
     ${est !== 'ativo' ? `<p style="margin:14px 0 0"><button class="big" data-act="projstart" data-id="${id}">Começar hoje</button></p>` : ''}` : calBtn(id, reg.inicio)}
@@ -2898,7 +2897,6 @@ function caminhoMini(c) {
   return `<a class="card minicam" href="#caminho"><div class="row sb"><b>O caminho de ${esc(c.nome)}</b><span class="mute">Lista · Árvore ›</span></div>${at.length ? `<div class="chips" style="margin-top:8px">${at.map(({ p, estado }) => `<span class="pill ${estado === 'ativo' ? 'ok' : ''}">${p.e} ${esc(p.curto)}</span>`).join('')}</div>` : '<p class="mute" style="margin:6px 0 0">Escolham os projetos desta fase em quatro pilares.</p>'}</a>`;
 }
 /* --- Início em árvore: cada galho mostra o que falta hoje --- */
-let pilarAberto = null, pilarAnim = false;
 const MOD_PILAR = { sono: 'corpo', rotina: 'corpo', alimentacao: 'corpo', frustracao: 'carater', virtudes: 'carater', pais: 'vinculo', expectativas: 'vinculo', fe: 'fe' };
 function metaPilar(m) {
   if (m.tipo === 'eu') return 'vinculo';
@@ -2908,62 +2906,7 @@ function metaPilar(m) {
   if (m.tipo === 'desafio') return PROJETOS.find(p => p.desafio === m.desafio)?.pilar || MOD_PILAR[m.modulo] || 'carater';
   return MOD_PILAR[m.modulo] || 'carater';
 }
-function pilaresHoje(c, pl) {
-  const hoje = localDate(), out = {};
-  for (const P of PILARES) out[P.id] = { P, metas: [], total: 0, feito: 0, notas: [] };
-  for (const m of pl.metas) { const o = out[metaPilar(m)]; o.metas.push(m); o.total += m.acoes.length; o.feito += m.acoes.filter(a => a.feito.includes(hoje)).length; }
-  const reg = (S.evangelho || {})[hoje] || {}, f = out.fe; f.total += 2; f.feito += (reg.lido ? 1 : 0) + (reg.virt ? 1 : 0); f.gosp = true;
-  if (c.sono?.ativo || sonoPreparo(c)) { const o = out.corpo; o.total += 1; o.noite = true; if ((c.sonoLog || []).some(x => x.data === hoje)) o.feito += 1; }
-  for (const [id, r] of Object.entries(c.projetos || {})) if (r.estado === 'planejado' && r.inicio) { const d = diasAte(r.inicio), P = PROJETOS.find(x => x.id === id); if (P && d > 0 && d <= 3) out[P.pilar].notas.push(`${P.nome} começa em ${d} ${d === 1 ? 'dia' : 'dias'}.`); }
-  if (c.sono?.planejado) { const d = diasAte(c.sono.planejado); if (d > 0 && d <= 3) out.corpo.notas.push(`O método de sono começa em ${d} ${d === 1 ? 'dia' : 'dias'}.`); }
-  const nc = cuidadosDe(c, 'cuidado').length; if (nc) out.vinculo.notas.push(`${nc} ${nc === 1 ? 'cuidado especial' : 'cuidados especiais'} de ${c.nome}: veja em Educar em equipe.`);
-  return out;
-}
-function arvoreHojeSvg(c, ph) {
-  const hub = (id, cx, cy) => {
-    const d = ph[id], P = d.P, pend = d.total - d.feito, comp = d.total > 0 && pend === 0, C = 2 * Math.PI * 30, pct = d.total ? d.feito / d.total : 0;
-    return `<g class="hub ${comp ? 'ok' : pend > 0 ? 'att' : ''}" data-act="pilar" data-id="${id}" role="button" tabindex="0" aria-label="${esc(P.nome)}: ${d.feito} de ${d.total} feitos hoje. Toque para abrir.">
-      <circle class="hbg" cx="${cx}" cy="${cy}" r="30"/><circle class="hrg0" cx="${cx}" cy="${cy}" r="30"/>${pct > 0 ? `<circle class="hrg" cx="${cx}" cy="${cy}" r="30" stroke-dasharray="${(pct * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` : ''}
-      <text class="he" x="${cx}" y="${cy + 8}" text-anchor="middle">${P.e}</text>
-      ${pend > 0 ? `<g class="hbadge"><circle cx="${cx + 23}" cy="${cy - 23}" r="10"/><text class="hn" x="${cx + 23}" y="${cy - 19}">${pend}</text></g>` : comp ? `<g class="hbadge ok"><circle cx="${cx + 23}" cy="${cy - 23}" r="10"/><text class="hn" x="${cx + 23}" y="${cy - 19}">✓</text></g>` : ''}
-      <text class="hl" x="${cx}" y="${cy + 49}" text-anchor="middle">${esc(P.nome)}</text><text class="hs" x="${cx}" y="${cy + 63}" text-anchor="middle">${d.total ? d.feito + '/' + d.total + ' hoje' : 'nada hoje'}</text></g>`;
-  };
-  const fr = PROJETOS.filter(p => c.projetos?.[p.id]?.estado === 'concluido').slice(0, 5);
-  const frs = fr.length ? fr.map((p, i) => { const x = 180 + (i - (fr.length - 1) / 2) * 38; return `<g><circle class="fr" cx="${x}" cy="44" r="14"/><text class="te" x="${x}" y="48.5" text-anchor="middle">${p.e}</text><title>${esc(p.fruto)}</title></g>`; }).join('') : [0, 1, 2, 3].map(j => `<circle class="fr0" cx="${180 + (j - 1.5) * 38}" cy="44" r="13"/>`).join('');
-  return `<svg class="tree" viewBox="0 0 360 512" aria-label="Árvore de hoje: toque em um galho, no tronco ou nas raízes">
-  <path class="ts0" d="M0 352 Q180 342 360 352 L360 512 L0 512Z"/>
-  <ellipse class="tf f-e" cx="108" cy="150" rx="78" ry="76"/><ellipse class="tf f-d" cx="252" cy="150" rx="78" ry="76"/>
-  <path class="tg" d="M174 264 Q146 200 76 122"/><path class="tg" d="M186 264 Q214 200 284 122"/>
-  <path class="tt" d="M162 352 C166 318 170 288 168 252 L192 252 C190 288 194 318 198 352Z"/>
-  <path class="tr" d="M180 352 Q150 396 74 440"/><path class="tr" d="M180 352 L180 404"/><path class="tr" d="M180 352 Q210 396 286 440"/>
-  <a href="#arvore" aria-label="Ver a árvore completa e os frutos">${frs}<text class="tp0" x="180" y="18" text-anchor="middle">FRUTOS</text></a>
-  ${hub('carater', 284, 122)}${hub('corpo', 76, 122)}${hub('vinculo', 180, 300)}${hub('fe', 180, 432)}</svg>`;
-}
 const inicioToggle = () => `<div class="toprow"><button type="button" class="regplus" data-act="regabrir" aria-label="Registro rápido: birra, refeição, soneca, noite ou diário">＋<small>Registrar</small></button></div>`;
-function pilarSheet(c, pl, ph) {
-  const d = ph[pilarAberto], P = d.P, pend = d.total - d.feito;
-  const projs = projetosDe(c).filter(x => x.p.pilar === P.id && !x.p.habito || (x.p.pilar === P.id && x.p.habito && x.estado !== 'sugerido')).sort((a, b) => (ORD_EST[a.estado] - ORD_EST[b.estado]) || b.score - a.score).slice(0, 4);
-  const anim = pilarAnim; pilarAnim = false;
-  return `<div class="sheet ${anim ? '' : 'still'}" id="psheet" role="dialog" aria-modal="true" aria-label="${esc(P.nome)}"><div class="sheet-bg" data-act="pilarclose"></div><div class="panel"><div class="grab" aria-hidden="true"></div>
-    <div class="row sb"><h2>${P.e} ${esc(P.nome)}</h2><button class="link" data-act="pilarclose">Fechar</button></div>
-    <p class="mute" style="margin:0 0 6px">${d.total ? (pend ? `Faltam <b>${pend}</b> hoje (${d.feito} de ${d.total} feitos).` : 'Tudo feito hoje. Que alegria!') : 'Nada marcado para hoje neste pilar.'}</p>
-    ${d.notas.map(n => `<div class="note">${esc(n)}</div>`).join('')}
-    ${d.noite ? noiteCard(c) : ''}${d.gosp ? gospelCard() : ''}
-    ${d.metas.map(m => metaFold(pl, m, true)).join('')}
-    ${projs.length ? `<h3 class="sec2">Projetos deste pilar</h3><div class="list-rows">${projs.map(({ p, estado }) => rowLink(projHref(p), p.e, esc(p.nome), `<span class="est est-${estado}">${esc(projStatus(c, p, estado))}</span>`)).join('')}</div>` : ''}
-    <p style="text-align:center;margin:14px 0 0"><button class="link" data-act="pilarclose">Fechar</button></p></div></div>`;
-}
-function inicioArvore(c, x) {
-  const ph = pilaresHoje(c, x.pl), tot = Object.values(ph).reduce((a, d) => a + d.total, 0), fe = Object.values(ph).reduce((a, d) => a + d.feito, 0), p = tot ? Math.round(fe / tot * 100) : 0;
-  const msg = p >= 100 ? 'Dia cumprido. A árvore agradece!' : fe ? 'Bom andamento. Falta pouco em alguns galhos.' : 'Toque no galho com o ponto dourado para começar.';
-  return layout(`<div class="row sb" style="margin:4px 0 8px;gap:8px"><p class="greet" style="margin:0">${greeting()}, ${esc(S.me.nome)}</p><span class="chipc"><span class="avatar" style="background:${corDe(c)};width:26px;height:26px;font-size:13px">${esc(inicial(c.nome))}</span>${esc(c.nome)} · ${esc(ageLabel(c))}</span></div>
-  ${inicioToggle('arvore')}
-  <div class="card treec">${arvoreHojeSvg(c, ph)}
-    <div class="hojes"><div class="row sb"><b>Hoje: ${fe} de ${tot} ações</b><span class="mute">${p}%</span></div><div class="pbar"><i style="width:${p}%"></i></div><p class="mute" style="margin:6px 0 0;font-size:15px">${msg}</p></div></div>
-  ${x.projCard}${x.slim}
-  <p style="text-align:center;margin-top:12px"><button class="link" data-act="inicioModo" data-m="lista">Ver hoje em lista</button> · <a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho</a></p>
-  ${pilarAberto && ph[pilarAberto] ? pilarSheet(c, x.pl, ph) : ''}${regAberto ? regSheet(c) : ''}`, 'inicio');
-}
 /* --- Evolução e relatório mensal --- */
 let evMes = null;
 const mesAtual = () => localDate().slice(0, 7);
@@ -3042,17 +2985,8 @@ routes.evolucao = () => {
   <div class="card"><div class="row sb"><b style="font-size:19px">Constância do mês</b><span class="pill ${p >= 70 ? 'ok' : ''}">${p ?? 0}%</span></div>${bar(p)}
     <p class="mute" style="margin:6px 0 0">${t.feito} de ${t.esperado} ações · ${t.dias.size} de ${d.decor} dias com ação · Evangelho em ${d.ev} dias${ns ? ` · ${ns} ${ns === 1 ? 'noite anotada' : 'noites anotadas'}` : ''}${d.diario.length ? ` · ${d.diario.length} no diário` : ''}</p></div>
   <h2 class="sec">Por pilar</h2><div class="card" style="margin-top:0">${PILARES.map(P => { const o = t.pilar[P.id], v = o ? pctDe(o.f, o.e) : null; return `<div style="margin:0 0 12px"><div class="row sb"><span>${P.e} <b>${esc(P.nome)}</b></span><span class="mute">${v === null ? 'sem ações' : v + '%'}</span></div>${bar(v)}</div>`; }).join('')}</div>
-  <h2 class="sec">Destaques e pontos de atenção</h2>
-  ${d.ins.length ? `<div class="card" style="margin-top:0">${d.ins.map(i => `<div class="note ${i.t === 'ok' ? 'ok' : ''}" style="margin:8px 0">${i.t === 'ok' ? '🌿 ' : '⚠️ '}${esc(i.x)}</div>`).join('')}</div>` : '<p class="mute">Sem alertas neste mês.</p>'}
-  ${Object.keys(t.virt).length ? `<h2 class="sec">Virtudes trabalhadas</h2><div class="chips">${Object.entries(t.virt).sort((a, b) => b[1] - a[1]).map(([v, n]) => `<span class="pill">${esc(v)} · ${n} ${n === 1 ? 'ação' : 'ações'}</span>`).join('')}</div>` : ''}
-  ${d.projs.length || d.marcos.length ? `<h2 class="sec">Conquistas e projetos</h2><div class="card" style="margin-top:0"><ul class="list">${d.projs.map(x => `<li>${esc(x)}</li>`).join('')}${d.marcos.map(x => `<li>⭐ ${esc(x)}</li>`).join('')}</ul></div>` : ''}
   ${ns >= 4 ? `<h2 class="sec">Sono</h2><div class="card" style="margin-top:0"><p style="margin:0">Despertares por noite: <b>${fx(av(h1))}</b> no começo do mês e <b>${fx(av(h2))}</b> no fim.</p></div>` : ''}
-  <h2 class="sec">Cada responsável</h2>
-  <div class="card" style="margin-top:0">${d.tutores.map(x => { const q = pctDe(x.a.feito, x.a.esperado), qe = pctDe(x.a.eu.f, x.a.eu.e); return `<div style="margin:0 0 14px"><div class="row sb"><b>${esc(x.nome)}${x.eu ? ' (eu)' : ''}</b><span class="mute">${q === null ? 'sem plano no mês' : q + '%'}</span></div>${bar(q)}<small class="mute">${x.a.dias.size} ${x.a.dias.size === 1 ? 'dia' : 'dias'} com ação${qe !== null ? ' · meta pessoal: ' + qe + '%' : ''}</small></div>`; }).join('')}
-    ${d.tutores.length < 2 ? '<p class="mute" style="margin:0"><small>Quando o outro responsável sincronizar, o mês dele aparece aqui.</small></p>' : ''}</div>
-  <h2 class="sec">Linha do tempo</h2><div class="card" style="margin-top:0">${tl || '<p class="mute" style="margin:0">Os marcos, projetos e conquistas aparecem aqui ao longo do tempo.</p>'}</div>
-  <div class="list-rows noprint" style="margin-top:16px">${rowLink('#padroes', '🔎', 'Padrões de ' + esc(c.nome), 'Birras, refeições e sonecas: horários, gatilhos e relações com o sono')}</div>
-  <div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="ghost" data-act="evcopiar">Copiar resumo do mês</button><button class="ghost" data-act="evimprimir">Imprimir ou salvar em PDF</button></div>`, 'trilhas');
+  <div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="ghost" data-act="evcopiar">Copiar resumo do mês</button><button class="ghost" data-act="evimprimir">Imprimir ou salvar em PDF</button></div>`, 'evolucao');
 };
 /* --- Registros rápidos e padrões --- */
 let regAberto = false, regTipo = null, regSel = {}, regTexto = '';
@@ -3092,7 +3026,7 @@ function regSheet(c) {
     <p class="mute" style="margin:0 0 6px">${T ? `<button class="link" data-act="regtipo" data-t="">‹ Outro tipo</button>` : `Em poucos toques. Com o tempo, o Compasso mostra padrões de ${esc(c.nome)}.`}</p>
     ${corpo}
     ${!T && rec.length ? `<h3 class="sec2">Últimos registros</h3>${rec.map(x => `<div class="entry row sb"><span>${esc(regResumo(x))}<br><small class="mute">${esc(fmtDate(x.data))} · ${esc(x.hora)}</small></span><button class="link" data-act="regdel" data-id="${esc(x.id)}">Remover</button></div>`).join('')}` : ''}
-    ${!T ? '<p style="text-align:center;margin:14px 0 0"><a href="#padroes" data-act="regfechar">Ver padrões ›</a></p>' : ''}</div></div>`;
+    ${!T ? '<p style="text-align:center;margin:14px 0 0"><a href="#diario" data-act="regfechar">Ver padrões ›</a></p>' : ''}</div></div>`;
 }
 function padroes(c) {
   const lim = addD(localDate(), -27), R = (c.registros || []).filter(x => !x.del && x.data >= lim), por = t => R.filter(x => x.tipo === t);
@@ -3132,17 +3066,16 @@ function dicaPadrao(c, desId) {
   const k = { birras: 'birra', alimentacao: 'refeicao', sono: 'soneca' }[desId]; if (!k) return '';
   const p = padroes(c), x = p.cards.find(y => y.k === k || (desId === 'sono' && y.proj === 'sono')); return x ? `Pelos registros: ${x.t.charAt(0).toLowerCase()}${x.t.slice(1)}. ${x.x}` : '';
 }
-routes.padroes = () => {
-  const c = child(); if (!c) return routes.inicio();
+function padroesBloco(c) {
   const p = padroes(c), total = p.B.length + p.F.length + p.S.length;
   const barra = (v, n) => `<div class="pbar" style="margin:3px 0"><i style="width:${n ? Math.round(v / n * 100) : 0}%"></i></div>`;
-  return layout(`<p><a href="#evolucao">‹ Evolução</a></p><h1>Padrões de ${esc(c.nome)}</h1><p class="lead">O que os registros dos últimos 28 dias mostram. Quanto mais registros, mais fiel o padrão.</p>
-  <button class="big" data-act="regabrir">＋ Registrar agora</button>
+  return `<details class="fold" data-k="padroes" ${openState.padroes ? 'open' : ''}><summary>Padrões de ${esc(c.nome)}</summary><div class="in">
   ${p.cards.length ? `<h2 class="sec">O que chamou a atenção</h2>${p.cards.map(x => `<div class="card"><p style="margin:0"><b>${x.e} ${esc(x.t)}</b></p><p class="mute" style="margin:6px 0 8px">${esc(x.x)}</p>${x.proj ? `<a href="${x.proj === 'sono' ? '#sono' : '#proj-' + x.proj}" style="font-size:15.5px">Ver o projeto ›</a>` : ''}</div>`).join('')}` : `<div class="note">${total ? 'Ainda faltam registros para achar padrões.' : 'Nenhum registro ainda.'} ${Object.entries(p.falta).map(([k, n]) => `${{ birra: 'Birras', refeicao: 'Refeições', soneca: 'Sonecas' }[k]}: mais ${n}`).join(' · ')}</div>`}
   ${p.B.length ? `<h2 class="sec">Birras por horário (${p.B.length})</h2><div class="card" style="margin-top:0">${BLOCOS.map(b => `<div style="margin:0 0 8px"><div class="row sb"><small>${b}</small><small class="mute">${p.cont[b] || 0}</small></div>${barra(p.cont[b] || 0, p.B.length)}</div>`).join('')}${Object.keys(p.gc).length ? `<p style="margin:10px 0 6px"><b>Gatilhos</b></p><div class="chips">${Object.entries(p.gc).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<span class="pill">${esc(GATILHOS[g])} · ${n}</span>`).join('')}</div>` : ''}</div>` : ''}
   ${p.F.length ? `<h2 class="sec">Refeições (${p.F.length})</h2><div class="card" style="margin-top:0">${Object.entries(p.rf).map(([r, o]) => `<div style="margin:0 0 8px"><div class="row sb"><small>${REFS[r]}</small><small class="mute">${o.b} de ${o.n} bem</small></div>${barra(o.b, o.n)}</div>`).join('')}</div>` : ''}
-  <p class="mute"><small>Padrões são pistas, não diagnóstico. Em dúvida sobre alimentação, sono ou comportamento, converse com o pediatra.</small></p>`, 'trilhas');
-};
+  <p class="mute"><small>Padrões são pistas, não diagnóstico. Em dúvida sobre alimentação, sono ou comportamento, converse com o pediatra.</small></p></div></details>`;
+}
+routes.padroes = () => routes.diario();
 /* --- Eu (o caminho do responsável) --- */
 routes.eu = () => {
   const c = child(), mt = S.me.temp, seq = gospelStreak();
@@ -3156,7 +3089,7 @@ routes.eu = () => {
   <div class="card"><div class="row sb"><b>📜 Evangelho</b><span class="pill ${seq ? 'ok' : ''}">${seq ? seq + (seq === 1 ? ' dia seguido' : ' dias seguidos') : 'comece hoje'}</span></div><p class="mute" style="margin:6px 0 0">A virtude do dia está em Início.</p></div>
   ${others.length ? `<h2 class="sec">Quem educa ${esc(c.nome)} comigo</h2><div class="card" style="margin-top:0">${others.map(([, t]) => `<div class="entry"><b>${esc(t.nome)}</b> <small class="mute">${esc(t.papel || '')}${t.temp ? ' · ' + esc(tempName(t.temp)) : ''}</small></div>`).join('')}</div>` : ''}
   <h2 class="sec">Atalhos</h2>
-  <div class="list-rows">${rowLink('#missa', '⛪', 'Missa de domingo', 'Preceito dos pais e da família, com dicas por idade')}${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida, virtude e exame da semana')}${c ? rowLink('#equipe', '🤝', 'Educar ' + esc(c.nome) + ' em equipe', 'Como cada um colabora, combinados e cuidados') : ''}${rowLink('#perfil', '🙂', 'Meu perfil', 'Nome e papel na família')}${rowLink('#temp-eu', '🪞', 'Meu temperamento', 'Forças, riscos e virtude a cultivar')}${rowLink('#reuniao', '💬', 'Conversa semanal do casal', 'Olhar juntos para cada filho')}${rowLink('#familia', '👨‍👩‍👧', 'Família', 'Convidar, servidor e cópia de segurança')}${rowLink('#mais', '⚙️', 'Mais opções', 'Cópia de segurança, servidor e outros')}</div>`, 'eu');
+  <div class="list-rows">${rowLink('#missa', '⛪', 'Missa de domingo', 'Preceito dos pais e da família, com dicas por idade')}${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida, virtude e exame da semana')}${c ? rowLink('#equipe', '🤝', 'Educar ' + esc(c.nome) + ' em equipe', 'Como cada um colabora, combinados e cuidados') : ''}${rowLink('#perfil', '🙂', 'Meu perfil', 'Nome e papel na família')}${rowLink('#temp-eu', '🪞', 'Meu temperamento', 'Forças, riscos e virtude a cultivar')}${rowLink('#familia', '👨‍👩‍👧', 'Família', 'Convidar, servidor e cópia de segurança')}${rowLink('#mais', '⚙️', 'Mais opções', 'Cópia de segurança, servidor e outros')}</div>`, 'eu');
 };
 /* --- Formação dos pais: regra de vida e exame semanal --- */
 const REGRA_ITENS = [
@@ -3178,13 +3111,13 @@ routes.formacao = () => {
   const dias = [...Array(7)].map((_, i) => addD(hoje, i - 6));
   const nome = d => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][parseLocal(d).getDay()];
   const rf = r.refl[ws] || {};
-  return layout(`<p><a href="#eu">‹ Eu</a></p><h1>Minha formação</h1><p class="lead">Quem educa precisa ser educado. Uma regra de vida pequena e fiel vale mais que grandes planos.</p>
+  return layout(`<p><a href="#eu">‹ Eu</a></p><h1>Minha formação</h1>
   <div class="card"><div class="row sb"><b>Esta semana</b><span class="pill ${sem.pct >= 60 ? 'ok' : ''}">${sem.pct}%</span></div>
     <div class="pbar" style="margin:10px 0"><i style="width:${sem.pct}%"></i></div>
     <p class="mute" style="margin:0">${seq ? seq + (seq === 1 ? ' dia seguido' : ' dias seguidos') + '. ' : ''}${sem.f} de ${sem.p} práticas nos últimos 7 dias. Falhou? Recomece hoje, sem culpa.</p></div>
   <h2 class="sec">Missa de domingo <small class="mute">(preceito)</small></h2><div class="card" style="margin-top:0">${missaCheck(r, ws)}<a href="#missa" style="font-size:15.5px">Dicas e próximas datas ›</a></div>
   <h2 class="sec">Hoje</h2>
-  <div class="card" style="margin-top:0">${REGRA_ITENS.filter(i => r.itens.includes(i[0])).map(([id, e, t, d]) => { const on = (r.log[hoje] || []).includes(id); return `<label class="chk" style="display:flex;gap:12px;align-items:flex-start;padding:10px 0"><input type="checkbox" data-act="regtog" data-id="${id}" ${on ? 'checked' : ''} style="margin-top:4px"><span><b>${e} ${esc(t)}</b><br><small class="mute">${esc(d)}</small></span></label>`; }).join('') || '<p class="mute">Escolha abaixo as práticas da sua regra.</p>'}
+  <div class="card" style="margin-top:0">${REGRA_ITENS.filter(i => r.itens.includes(i[0])).map(([id, e, t, d]) => { const on = (r.log[hoje] || []).includes(id); return `<label class="chk" style="display:flex;gap:12px;align-items:flex-start;padding:10px 0"><input type="checkbox" data-act="regtog" data-id="${id}" ${on ? 'checked' : ''} style="margin-top:4px"><span><b>${esc(t)}</b></span></label>`; }).join('') || '<p class="mute">Escolha abaixo as práticas da sua regra.</p>'}
     <div class="row" style="gap:6px;justify-content:space-between;margin-top:8px" aria-label="Últimos 7 dias">${dias.map(d => { const n = regraFeitos(r, d).length, t = r.itens.length; return `<div style="text-align:center;flex:1"><div style="height:26px;border-radius:8px;background:${n && n >= t ? 'var(--ok)' : n ? 'var(--gold)' : 'var(--soft)'};opacity:${n ? 1 : .6}"></div><small class="mute">${nome(d)}</small></div>`; }).join('')}</div></div>
   <h2 class="sec">A virtude que estou cultivando</h2>
   <div class="card" style="margin-top:0">${T ? `<p style="margin-top:0">Pelo seu temperamento (${esc(tempName(mt))}), a virtude a vigiar é <b>${esc(T.virtude)}</b>.</p>` : '<p class="mute" style="margin-top:0">Faça o questionário de temperamento para receber uma sugestão.</p>'}
@@ -3194,9 +3127,9 @@ routes.formacao = () => {
   <form data-form="reflexao" class="card" style="margin-top:0"><label for="r1">Onde perdi a paciência ou falhei?</label><textarea id="r1" name="falha" rows="2" placeholder="Sem se condenar: só nomear.">${esc(rf.falha || '')}</textarea>
     <label for="r2">O que recomeço na próxima semana?</label><textarea id="r2" name="reco" rows="2">${esc(rf.reco || '')}</textarea>
     <label for="r3">Pelo que agradeço?</label><textarea id="r3" name="gra" rows="2">${esc(rf.gra || '')}</textarea><p></p><button type="submit">Guardar</button></form>
-  <details class="fold"><summary>Montar minha regra de vida</summary><div class="in"><p class="mute">Escolha poucas práticas. É melhor três cumpridas do que seis abandonadas.</p>
+  <details class="fold"><summary>Montar minha regra de vida</summary><div class="in">
     ${REGRA_ITENS.map(([id, e, t]) => `<label class="chk" style="display:flex;gap:12px;padding:8px 0"><input type="checkbox" data-act="regitem" data-id="${id}" ${r.itens.includes(id) ? 'checked' : ''}><span>${e} ${esc(t)}</span></label>`).join('')}</div></details>
-  <p class="mute" style="text-align:center"><small>Frequência de Missa e Confissão é decisão sua e do seu diretor espiritual. O Compasso só lembra.</small></p>`, 'eu');
+  `, 'eu');
 };
 
 /* --- Missa dominical e festas de guarda --- */
@@ -3206,19 +3139,19 @@ function missaSemana(ws) {
   return out;
 }
 const dmCurto = d => { const x = parseLocal(d); return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0'); };
-const MISSA_DICAS = m => m < 18 ? ['Escolham uma Missa em horário que respeite o sono, e fiquem perto da saída. Sair um instante com o bebê não é falha.', 'Cantem e rezem em voz baixa: ele aprende pelos sons, pelo colo e pelo clima de oração.', 'Levem uma fralda, uma água e nada de brinquedo barulhento.']
+const MISSA_DICAS = m => m < 18 ? ['Escolham uma Missa em horário que respeite o sono, e fiquem perto da saída. Sair um instante com o bebê não é falha.', 'Cantem e rezem em voz baixa: ele aprende pelos sons, pelo colo e pelo clima de oração.']
   : m < 42 ? ['Sentem-se à frente: a criança vê o altar e se envolve mais do que no fundo.', 'Sussurrem o que acontece: "Agora o padre reza", "Agora vamos cantar".', 'Um livrinho de imagens sagradas ou um terço de madeira ajudam. Evitem telas e lanches o tempo todo.', 'Antes de sair de casa: lanche, fralda limpa e a combinação simples "na igreja falamos baixinho".']
   : m < 84 ? ['Contem antes o que vão ver, e depois conversem: "o que você mais gostou?".', 'Deixem a criança participar: sinal da cruz, resposta curta, ofertório, canto.', 'Um missal ou caderno infantil de desenhar o Evangelho ajuda a ficar atenta.', 'Cheguem cedo para ela ver o altar e acender uma vela.']
   : ['Agora a Missa de domingo e das festas de guarda é preceito para a criança também (Código de Direito Canônico, cânones 11 e 1247). Explique como filho de Deus que ama o Dia do Senhor, não como regra seca.', 'Ajudem a se preparar: ler o Evangelho do dia antes e conversar depois sobre a homilia.', 'Convidem a rezar as respostas, cantar, e quando houver vontade, servir ao altar ou ao coro.', 'Falem da Confissão: começar a se confessar é parte natural dessa fase.'];
 routes.missa = () => {
   const c = child(), r = S.me ? regraDe() : null, hoje = localDate(), ws = weekStart(), m = c?.nascimento ? Math.max(0, ageMonths(c.nascimento)) : null, obr = m !== null && m >= 84;
   const prox = []; for (let k = 0; k < 6; k++) prox.push(...missaSemana(addD(ws, 7 * k)).filter(x => x.data >= hoje));
-  return layout(`<p><a href="#eu">‹ Eu</a></p><h1>Missa de domingo</h1><p class="lead">O Dia do Senhor é o centro da semana católica: a Missa aos domingos e nas festas de guarda é obrigação dos pais e das crianças a partir dos 7 anos.</p>
+  return layout(`<p><a href="#eu">‹ Eu</a></p><h1>Missa de domingo</h1>
   <div class="card"><p style="margin-top:0"><b>Para os pais</b></p><p class="mute" style="margin:0">Participar da Missa aos domingos e nas festas de guarda é preceito da Igreja (cânon 1247). Doença, cuidado de um recém-nascido ou distância grande podem dispensar. Em caso de dúvida, fale com o padre. Se faltou sem motivo, a Confissão é o caminho de volta.</p>
   ${r ? missaCheck(r, ws) : ''}</div>
   ${c ? `<h2 class="sec">${esc(c.nome)}</h2><div class="card" style="margin-top:0"><p style="margin-top:0"><b>${obr ? 'Já é preceito: ' + esc(c.nome) + ' tem 7 anos ou mais' : 'Levar à Missa forma o hábito'}</b></p><ul class="list">${MISSA_DICAS(m).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
   <h2 class="sec">Próximas Missas de preceito</h2>
-  <div class="list-rows">${prox.slice(0, 8).map(x => `<a href="#missa"><div class="ico">⛪</div><div><b>${esc(x.nome)}</b><small>${esc(DIAS_SEM_CAL[parseLocal(x.data).getDay()])}, ${esc(dmCurto(x.data))}</small></div></a>`).join('')}</div>
+  <div class="list-rows">${prox.slice(0, 4).map(x => `<a href="#missa"><div class="ico">⛪</div><div><b>${esc(x.nome)}</b><small>${esc(DIAS_SEM_CAL[parseLocal(x.data).getDay()])}, ${esc(dmCurto(x.data))}</small></div></a>`).join('')}</div>
   <p class="mute" style="text-align:center"><small>As festas de guarda variam por país e diocese. Confirme com a sua paróquia.</small></p>`, 'eu');
 };
 function missaCheck(r, ws) {
@@ -3249,7 +3182,7 @@ function render() {
   else if (h === 'crianca-nova') html = routes.crianca('nova');
   else html = (routes[h] || routes.inicio)();
   if (!/^(sono|proj-)/.test(h)) { calAberto = null; projVista = 'lista'; }
-  if (h !== 'inicio') { pilarAberto = null; regAberto = false; regTipo = null; regSel = {}; regTexto = ''; }
+  if (h !== 'inicio') { regAberto = false; regTipo = null; regSel = {}; regTexto = ''; }
   const _ps = document.querySelector('#psheet .panel')?.scrollTop;
   stopVoz(); $('#app').innerHTML = html; applyPalette(); addVoz();
   if (_ps) { const n = document.querySelector('#psheet .panel'); if (n) n.scrollTop = _ps; }
@@ -3276,9 +3209,6 @@ const actions = {
   regopt: el => { const k = el.dataset.k, v = el.dataset.v; if (el.dataset.m === '1') { const a = regSel[k] || []; regSel[k] = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; } else regSel[k] = regSel[k] === v ? null : v; const sc = document.querySelector('#rsheet .panel')?.scrollTop; render(); const n = document.querySelector('#rsheet .panel'); if (n && sc) n.scrollTop = sc; },
   regsalvar: () => { const c = child(); if (!regTipo) return; const o = { id: uid(), tipo: regTipo, data: localDate(), hora: horaAgora(), por: S.me.id, ts: now(), ...regSel }; (c.registros = c.registros || []).push(o); c.atualizado = now(); save(); const n = padroes(c).cards.length; regAberto = false; regTipo = null; regSel = {}; render(); toast(n ? 'Registrado. Veja os padrões em Evolução.' : 'Registrado.'); },
   regdel: el => { const c = child(), x = (c.registros || []).find(y => y.id === el.dataset.id); if (x) { x.del = true; x.ts = now(); c.atualizado = now(); save(); render(); } },
-  inicioModo: el => { S.inicioModo = el.dataset.m; pilarAberto = null; save(); render(); window.scrollTo(0, 0); },
-  pilar: el => { pilarAberto = el.dataset.id; pilarAnim = true; render(); },
-  pilarclose: () => { pilarAberto = null; render(); },
   sqstart: () => { const c = child(); if (c.nascimento && ageMonths(c.nascimento) < 4) { c.sono = { metodo: 'ritmo', resp: {}, ativo: true, inicio: localDate(), atualizado: now(), por: S.me.id }; c.atualizado = now(); save(); refazPlano(c); render(); toast('Rotina e ritmo começam hoje.'); return; } sq = { i: 0, a: {} }; render(); window.scrollTo(0, 0); },
   sqcancel: () => { sq = null; render(); },
   sqback: () => { if (sq && sq.i) sq.i--; render(); },
@@ -3509,7 +3439,6 @@ const TOUR_PASSOS = [
   { el: 'nav.bottom a[href="#inicio"]', t: 'Início', x: 'O dia de hoje: o que fazer, o evangelho e os registros rápidos do seu filho.' },
   { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'A árvore da educação: sono, rotina, alimentação, virtudes… cada trilha no ritmo da idade.' },
   { el: 'nav.bottom .fab', t: 'Trocar de pessoa', x: 'Toque no logo para trocar de criança ou ver o caminho de outro responsável. Aqui também se cadastra um novo filho.' },
-  { el: 'nav.bottom a[href="#plano"]', t: 'Plano da semana', x: 'Poucas ações por semana, feitas para o seu temperamento e o da criança. No fim, você avalia e o plano se ajusta.' },
   { el: 'nav.bottom a[href="#diario"]', t: 'Diário', x: 'Anote o que observou. Os dois responsáveis veem o que o outro registra.' },
   { el: 'header.top .hbtn.fam', t: 'Família', x: 'Aqui você convida o outro responsável, permite pedidos de entrada e vê onde os dados ficam guardados.' },
   { el: 'header.top .hbtn[href="#mais"]', t: 'Mais', x: 'Evolução, conversa do casal, projeto da família, seu perfil e o resto. Para rever este passeio, procure “Rever o tour” aqui.' }
@@ -3528,9 +3457,7 @@ const TOURS = {
   projeto: [{ t: 'Projeto da família', x: 'Para onde vocês querem ir. As virtudes que escolherem entram nas metas semanais.' }, { el: 'details.how', t: 'Conversem a dois', x: 'Perguntas para conversar sem pressa e sem as crianças por perto.' }, { el: 'form[data-form=familia]', t: 'Frases prontas', x: 'Em cada campo, toque em "Frases prontas" para usar um exemplo, ou dite e use "Arrumar o texto".' }],
   equipe: [{ t: 'Educar em equipe', x: 'Pai e mãe educando juntos: quem faz o quê, combinados e cuidados.' }, { el: 'main .card', t: 'Combinados', x: 'O que vocês decidiram juntos, para a criança ouvir a mesma coisa dos dois.' }],
   sono: [{ t: 'Sono', x: 'Escolha o método de independência do sono que combina com a família, com um questionário curto.' }, { el: 'main .big', t: 'Comece aqui', x: 'Responda o questionário, escolha a data de início e o app prepara a base até lá.' }],
-  padroes: [{ t: 'Padrões', x: 'O que os registros dos últimos 28 dias mostram: horários, gatilhos e relações com o sono.' }, { el: 'main .big', t: 'Registrar agora', x: 'Quanto mais registros, mais fiel o padrão. Padrões são pistas, não diagnóstico.' }],
   trilhas: [{ t: 'Biblioteca', x: 'Trilhas por fase da vida e marcos do desenvolvimento, para consultar quando quiser.' }, { el: 'main .grid', t: 'Fases', x: 'Cada fase explica o que é normal, o que praticar e o que evitar.' }],
-  reuniao: [{ t: 'Conversa semanal do casal', x: 'Quinze minutos por semana para olhar juntos para cada filho.' }, { el: 'main .steps', t: 'Roteiro', x: 'Siga os passos na ordem. Anotem o que combinaram.' }],
   marcos: [{ t: 'Marcos', x: 'O que a criança costuma fazer em cada fase. Marque o que já aconteceu; cada criança tem o seu ritmo.' }, { el: 'main .tabs', t: 'Áreas', x: 'Troque de área para ver os marcos de cada uma.' }],
   proj: [{ t: 'Projeto', x: 'Cada projeto tem uma data de início, os passos da fase e a evolução.' }, { el: '.hero', t: 'Estado', x: 'Mostra em que pé está: sugerido, planejado, em andamento ou conquistado.' }, { el: 'main .card', t: 'Passos', x: 'Marque "Fiz hoje" em cada passo. Depois de 14 dias, o passo se firma.' }]
 };
@@ -3589,7 +3516,6 @@ if (pedido && pedido.estado === 'pendente') { if (!S.me) welcomeMode = 'jauso'; 
 setInterval(carregarPedidos, 8000); setTimeout(carregarPedidos, 2500);
 if (S.sync?.url && S.sync?.token) setTimeout(() => syncNow(false), 800);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && pilarAberto) { pilarAberto = null; render(); return; }
   const el = e.target?.closest?.('g[role=button][data-act]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actions[el.dataset.act]?.(el); }
 });
 setTimeout(buscarEvangelhos, 600);
