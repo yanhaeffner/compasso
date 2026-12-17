@@ -1342,16 +1342,115 @@ function novaPalavraFamilia() {
   while (out.length < 16) { const b = crypto.getRandomValues(new Uint8Array(32)); for (const x of b) if (x < 248 && out.length < 16) out.push(A[x % 31]); }
   return out.join('').replace(/(.{4})(?=.)/g, '$1-');
 }
-/* Convite por aproximação: um link com endereço e palavra no fragmento (#), que o navegador nunca envia ao servidor. */
+/* ---- Entrada na família com aprovação ----
+   O convite NÃO leva a palavra: só um código de uso único. Quem abre pede entrada (mandando uma chave pública) e um responsável
+   da família precisa permitir. A palavra viaja cifrada só para a chave de quem foi aprovado (ECDH P-256 + AES-GCM). */
 const b64u = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-function conviteLink() { const c = syncCfg(); if (!c.url || !c.token) return ''; return c.url.replace(/\/+$/, '') + '/#entrar=' + b64u({ u: c.url.replace(/\/+$/, ''), t: c.token }); }
-let conviteRecebido = null;
+const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const sha256hex = async t => toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const ecGerar = () => crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+const ecPub = j => crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: j.x, y: j.y, ext: true }, { name: 'ECDH', namedCurve: 'P-256' }, true, []);
+async function ecSegredo(priv, pub) { return new Uint8Array(await crypto.subtle.digest('SHA-256', await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, priv, 256))); }
+const codigoPub = async j => String(parseInt((await sha256hex(j.x + '.' + j.y)).slice(0, 8), 16) % 10000).padStart(4, '0');
+async function srvFetch(base, path, { method = 'GET', body, auth = true } = {}) {
+  const h = { 'Content-Type': 'application/json' };
+  if (auth) h['X-Compasso-Familia'] = await authToken(base, syncCfg().token);
+  const r = await fetch(base + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error(await erroSrv(r));
+  return r.json();
+}
+const baseSync = () => (syncCfg().url || '').replace(/\/+$/, '');
+let conviteRecebido = null, conviteCriado = null, pedidosPend = [], pedido = null, pedidoTimer = null;
+try { pedido = JSON.parse(localStorage.getItem('compasso.pedido') || 'null'); } catch (e) { }
+const salvarPedido = () => { try { pedido ? localStorage.setItem('compasso.pedido', JSON.stringify(pedido)) : localStorage.removeItem('compasso.pedido'); } catch (e) { } };
 (function lerConvite() {
-  const m = /^#entrar=([\w-]+)$/.exec(location.hash || ''); if (!m) return;
-  try { const o = unb64u(m[1]); if (/^https?:\/\//.test(o.u) && typeof o.t === 'string') conviteRecebido = o; } catch (e) { }
-  history.replaceState(null, '', location.pathname + location.search); // tira a palavra da barra de endereço
+  const m = /^#convite=([\w-]+)$/.exec(location.hash || ''); if (!m) return;
+  try { const o = unb64u(m[1]); if (/^https?:\/\//.test(o.u) && typeof o.c === 'string' && o.c.length >= 16) conviteRecebido = o; } catch (e) { }
+  history.replaceState(null, '', location.pathname + location.search);
 })();
+
+/* Responsável que já está na família: cria convites e decide os pedidos. */
+async function criarConvite() {
+  if (!hasSubtle) { toast('Convidar exige conexão segura (https). Abra o Compasso pelo endereço https do servidor.'); return; }
+  const cfg = syncCfg(); if (!cfg.url || !cfg.token) { toast('Configure primeiro o servidor e a palavra da família.'); return; }
+  const cv = toHex(crypto.getRandomValues(new Uint8Array(24)));
+  try {
+    await srvFetch(baseSync(), '/api/convites', { method: 'POST', body: { hash: await sha256hex(cv) } });
+    conviteCriado = { link: baseSync() + '/#convite=' + b64u({ u: baseSync(), c: cv }) };
+    render();
+  } catch (e) { toast('Não foi possível criar o convite: ' + e.message); }
+}
+let pedidosVistos = new Set();
+async function carregarPedidos() {
+  const cfg = syncCfg(); if (!cfg.url || !cfg.token || !hasSubtle || document.hidden) return;
+  try {
+    const l = await srvFetch(baseSync(), '/api/pedidos');
+    for (const p of l) p.cod = await codigoPub(p.pub);
+    const novo = l.some(p => !pedidosVistos.has(p.id)); l.forEach(p => pedidosVistos.add(p.id));
+    const mudou = JSON.stringify(l.map(p => p.id)) !== JSON.stringify(pedidosPend.map(p => p.id));
+    pedidosPend = l;
+    if (novo) toast('Alguém pediu para entrar na família. Veja em Mais › Compartilhar.');
+    if (mudou && (location.hash.slice(1) || '') === 'compartilhar') render();
+  } catch (e) { }
+}
+async function decidirPedido(id, acao) {
+  const p = pedidosPend.find(x => x.id === id); if (!p) return;
+  try {
+    let body = { acao };
+    if (acao === 'aprovar') {
+      const eph = await ecGerar(), key = await ecSegredo(eph.privateKey, await ecPub(p.pub)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await aes('encrypt', key, iv, new TextEncoder().encode(syncCfg().token)), e = await crypto.subtle.exportKey('jwk', eph.publicKey);
+      body.blob = JSON.stringify({ e: { x: e.x, y: e.y }, iv: b64(iv), d: b64(data) });
+    }
+    await srvFetch(baseSync(), '/api/pedidos/' + id, { method: 'POST', body });
+    pedidosPend = pedidosPend.filter(x => x.id !== id);
+    toast(acao === 'aprovar' ? p.nome + ' entrou na família.' : 'Pedido recusado.'); render();
+  } catch (e) { toast('Não foi possível concluir: ' + e.message); }
+}
+
+/* Quem recebeu o convite: pede entrada e espera a permissão. */
+async function pedirEntrada(nome) {
+  if (!conviteRecebido) return;
+  if (!hasSubtle) { toast('Este navegador só libera a criptografia em conexão segura (https). Abra o convite pelo endereço https.'); return; }
+  nome = (nome || '').trim(); if (!nome) { toast('Digite seu nome para o pedido.'); return; }
+  try {
+    const par = await ecGerar(), pub = await crypto.subtle.exportKey('jwk', par.publicKey), priv = await crypto.subtle.exportKey('jwk', par.privateKey);
+    const r = await srvFetch(conviteRecebido.u, '/api/entrar', { method: 'POST', auth: false, body: { cv: conviteRecebido.c, nome, pub: { x: pub.x, y: pub.y } } });
+    pedido = { u: conviteRecebido.u, id: r.id, cv: conviteRecebido.c, priv, nome, cod: await codigoPub(pub), estado: 'pendente' };
+    conviteRecebido = null; salvarPedido(); iniciarEspera(); render();
+  } catch (e) { toast(e.message); }
+}
+function iniciarEspera() { clearInterval(pedidoTimer); if (pedido && pedido.estado === 'pendente') { pedidoTimer = setInterval(checarPedido, 3000); } }
+async function checarPedido() {
+  if (!pedido || pedido.estado !== 'pendente') { clearInterval(pedidoTimer); return; }
+  try {
+    const r = await srvFetch(pedido.u, '/api/entrar/' + pedido.id + '?cv=' + encodeURIComponent(pedido.cv), { auth: false });
+    if (r.estado === 'recusado') { pedido.estado = 'recusado'; salvarPedido(); clearInterval(pedidoTimer); render(); return; }
+    if (r.estado !== 'aprovado') return;
+    clearInterval(pedidoTimer);
+    const o = JSON.parse(r.blob), priv = await crypto.subtle.importKey('jwk', pedido.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+    const key = await ecSegredo(priv, await ecPub(o.e));
+    const palavra = new TextDecoder().decode(await aes('decrypt', key, unb64(o.iv), unb64(o.d)));
+    const u = pedido.u; pedido = null; salvarPedido();
+    if (S.me) { Object.assign(syncCfg(), { url: u, token: palavra, auto: true }); saveRaw(); toast('Permitido! Você entrou na família.'); syncNow(true); }
+    else { welcomeMode = 'jauso'; welcomeSrv = { url: u, token: palavra, tutores: null, rows: null, detected: welcomeSrv.detected, convite: true }; toast('Permitido! Toque em “Buscar no servidor”.'); }
+    render();
+  } catch (e) { }
+}
+function cancelarPedido() { clearInterval(pedidoTimer); pedido = null; salvarPedido(); render(); }
+/* Cartão de quem está entrando (usado na boas-vindas e em Compartilhar). */
+function entradaCard() {
+  if (pedido) return pedido.estado === 'recusado'
+    ? `<div class="card"><h2>Pedido recusado</h2><p>Um responsável não permitiu a entrada. Se foi engano, peça um novo convite.</p><button class="ghost" data-act="cancelarpedido">Entendi</button></div>`
+    : `<div class="card"><h2>Aguardando permissão</h2><p>Pedimos a um responsável da família que permita sua entrada. Ele verá seu nome e este código:</p><code class="big">${esc(pedido.cod)}</code>
+       <p class="mute"><small>Confira com ele que o código na tela dele é o mesmo. Esta tela atualiza sozinha quando ele permitir.</small></p><button class="ghost" data-act="cancelarpedido">Cancelar pedido</button></div>`;
+  if (conviteRecebido) return `<div class="card"><h2>Você foi convidado para uma família</h2>
+    <p>Para proteger os dados da criança, um responsável da família precisa permitir sua entrada.</p>
+    <label for="pn">Seu nome</label><input id="pn" autocomplete="given-name" value="${esc(S.me?.nome || '')}" placeholder="Como o outro responsável conhece você">
+    <p></p><button data-act="pedirentrada" class="big">Pedir para entrar</button></div>`;
+  return '';
+}
 const newPass = () => { const r = crypto.getRandomValues(new Uint32Array(4)); const w = i => PALAVRAS_SENHA[r[i] % PALAVRAS_SENHA.length]; return `${w(0)}-${w(1)}-${w(2)}-${r[3] % 90 + 10}`; };
 
 function buildShare(c) {
@@ -1693,14 +1792,14 @@ routes.boasvindas = () => `<main>
     <p></p><button type="submit" class="big">Começar</button>
   </form></div>
   <ol class="steps" style="margin:24px 4px"><li><b>Cadastre seu filho</b> ou filha, até na gestação.</li><li><b>Receba um plano</b> pequeno e feito para a idade e o jeito de vocês.</li><li><b>Pratique e avalie</b> a cada semana; o plano cresce com vocês.</li></ol>`
-  : `<p class="lead">Traga o que você já tem. Escolha uma das opções abaixo.</p>
+  : `${entradaCard()}<p class="lead">Traga o que você já tem. Escolha uma das opções abaixo.</p>
   <details class="fold" open><summary>📁 Tenho uma cópia de segurança</summary><div class="in">
     <p class="mute">É o arquivo <b>compasso-copia-….json</b> baixado em Mais › Cópia de segurança.</p>
     <label for="bk">Escolher o arquivo</label><input id="bk" type="file" accept=".json,application/json,text/plain">
     <label for="bkt">Ou colar o conteúdo da cópia</label><textarea id="bkt" placeholder='{"v":1,"me":{...}}'></textarea>
     <p></p><button class="ghost" data-act="restorepaste">Restaurar cópia colada</button></div></details>
   <details class="fold" ${welcomeSrv.url || welcomeSrv.tutores || welcomeSrv.detected ? 'open' : ''}><summary>🏠 Entrar pelo servidor da família</summary><div class="in">
-    ${welcomeSrv.convite ? '<div class="note ok"><b>Convite recebido.</b> O endereço e a palavra da família já estão preenchidos. Toque em “Buscar no servidor”.</div>' : ''}
+    ${welcomeSrv.convite ? '<div class="note ok"><b>Entrada permitida.</b> O endereço e a palavra da família já estão preenchidos. Toque em “Buscar no servidor”.</div>' : ''}
     <p class="mute">Se vocês rodam o servidor do Compasso em casa, traga tudo de lá.</p>
     <label for="wu">Endereço do servidor</label><input id="wu" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(welcomeSrv.url || (/^https?:/.test(location.protocol) && welcomeSrv.detected ? location.origin : ''))}">
     <label for="wt">Palavra da família <small class="mute">(mínimo 8 caracteres; 12 se o servidor estiver na internet)</small></label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
@@ -2262,6 +2361,15 @@ routes.compartilhar = () => {
     <label for="sc">Ou cole o código</label><textarea id="sc" placeholder='{"app":"compasso",...}'></textarea>
     <label for="sp">Palavra-passe</label><input id="sp" autocomplete="off" autocapitalize="none" placeholder="ex.: luz-trigo-farol-42">
     <p></p><button data-act="receive">Receber caminho</button></div>
+  ${entradaCard()}
+  ${syncCfg().url && syncCfg().token ? `<div class="card"><h2>Convidar outro responsável</h2>
+    <p>O convite vale por 24 horas e só pode ser usado uma vez. Ele <b>não leva a palavra da família</b>: quem abrir só consegue pedir entrada, e você precisa permitir aqui.</p>
+    ${conviteCriado ? `<code class="big" style="font-size:13px;letter-spacing:0">${esc(conviteCriado.link)}</code>
+      <div class="row" style="margin-top:10px">${navigator.share ? '<button data-act="convidar">Enviar por aproximação</button>' : ''}<button class="${navigator.share ? 'ghost' : ''}" data-act="convitecopiar">Copiar link</button><button class="ghost" data-act="criarconvite">Novo convite</button></div>
+      <p class="mute"><small>“Enviar por aproximação” abre o compartilhamento do aparelho (AirDrop, Compartilhamento por Proximidade).</small></p>`
+      : '<button data-act="criarconvite">Criar convite</button>'}
+    ${pedidosPend.length ? `<h3 style="margin-top:18px">Pedidos de entrada</h3>${pedidosPend.map(p => `<div class="note warn"><b>${esc(p.nome)}</b> quer entrar na família.<br>Código de verificação: <b style="font-size:20px">${esc(p.cod)}</b><br><small>Só permita se o código for o mesmo que aparece na tela dessa pessoa e se você a conhece.</small>
+      <div class="row" style="margin-top:10px"><button data-act="permitir" data-id="${esc(p.id)}">Permitir</button><button class="ghost" data-act="recusar" data-id="${esc(p.id)}">Recusar</button></div></div>`).join('')}` : ''}</div>` : ''}
   <div class="card"><h2>Servidor da família</h2>
     <p>Se vocês rodam o servidor do Compasso em casa (um container no computador ou num mini servidor), os aparelhos sincronizam sozinhos pela rede de casa e tudo fica guardado num banco de dados.</p>
     <form data-form="sync">
@@ -2273,8 +2381,7 @@ routes.compartilhar = () => {
     </form>
     ${syncCfg().url && syncCfg().token ? `<div class="note ok"><b>Palavra da família</b> (anote num lugar seguro; sem ela ninguém recupera os dados):
       <code class="big" style="margin-top:8px">${esc(syncCfg().token)}</code>
-      <div class="row" style="margin-top:10px">${navigator.share ? '<button data-act="convidar">Convidar por aproximação</button>' : ''}<button class="${navigator.share ? 'ghost' : ''}" data-act="convitecopiar">Copiar link de convite</button><button class="ghost" data-act="palavracopiar">Copiar palavra</button></div>
-      <p class="mute"><small>O convite abre o compartilhamento do aparelho (AirDrop, Compartilhamento por Proximidade). Quem abrir o link entra na família. Envie só a quem você confia, pessoalmente ou por um canal privado.</small></p></div>` : ''}
+      <div class="row" style="margin-top:10px"><button class="ghost" data-act="palavracopiar">Copiar palavra</button></div></div>` : ''}
     ${syncCfg().ultimo ? `<p class="mute"><small>Última sincronização: ${new Date(syncCfg().ultimo).toLocaleString('pt-BR')}</small></p>` : ''}
     ${syncCfg().erro ? `<div class="note warn">Última tentativa falhou: ${esc(syncCfg().erro)}</div>` : ''}</div>
   <p class="mute"><small>Os dados de ambos se juntam: diário, marcos, avaliações e conversas. Quando os dois editam a mesma coisa, vale a versão mais recente. Compartilhe de novo sempre que quiserem sincronizar.</small></p>`, 'mais');
@@ -2704,12 +2811,17 @@ const actions = {
     if (box) box.innerHTML = `<div class="note warn"><b>Anote esta palavra agora:</b><code class="big" style="margin-top:8px">${esc(w)}</code>Sem ela não há como recuperar os dados da família. Depois de salvar, convide o outro responsável por aproximação, em Mais › Compartilhar.</div>`;
   },
   palavracopiar: () => copyText(syncCfg().token),
-  convitecopiar: () => copyText(conviteLink()),
+  criarconvite: () => criarConvite(),
+  convitecopiar: () => copyText(conviteCriado?.link || ''),
   convidar: async () => {
-    const link = conviteLink(); if (!link) return;
-    try { await navigator.share({ title: 'Convite para a família no Compasso', text: 'Entre na nossa família no Compasso:', url: link }); }
+    const link = conviteCriado?.link; if (!link) return;
+    try { await navigator.share({ title: 'Convite para a família no Compasso', text: 'Convite para a nossa família no Compasso (um responsável precisa permitir a sua entrada):', url: link }); }
     catch (e) { if (e.name !== 'AbortError') copyText(link); }
   },
+  permitir: el => decidirPedido(el.dataset.id, 'aprovar'),
+  recusar: el => decidirPedido(el.dataset.id, 'recusar'),
+  pedirentrada: () => pedirEntrada(document.getElementById('pn')?.value),
+  cancelarpedido: () => cancelarPedido(),
   receive: async el => {
     const f = $('#sf').files[0]; let text = $('#sc').value.trim(); const pass = $('#sp').value;
     if (f) text = await f.text();
@@ -2837,11 +2949,9 @@ load();
     render();
   } catch (e) { }
 })();
-if (conviteRecebido) {
-  if (!S.me) { welcomeMode = 'jauso'; welcomeSrv.url = conviteRecebido.u; welcomeSrv.token = conviteRecebido.t; welcomeSrv.convite = true; }
-  else if (!S.sync?.token) { Object.assign(syncCfg(), { url: conviteRecebido.u, token: conviteRecebido.t, auto: true }); saveRaw(); setTimeout(() => toast('Convite aceito: este aparelho entrou na família.'), 900); }
-  else setTimeout(() => toast('Este aparelho já usa uma família. Para trocar, mude a palavra em Mais › Compartilhar.'), 900);
-}
+if (conviteRecebido) { if (!S.me) welcomeMode = 'jauso'; else location.hash = 'compartilhar'; }
+if (pedido && pedido.estado === 'pendente') { if (!S.me) welcomeMode = 'jauso'; iniciarEspera(); }
+setInterval(carregarPedidos, 8000); setTimeout(carregarPedidos, 2500);
 if (S.sync?.url && S.sync?.token) setTimeout(() => syncNow(false), 800);
 setTimeout(buscarEvangelhos, 600);
 if (S.current && !S.children.find(c => c.id === S.current)) S.current = S.children[0]?.id || null;
