@@ -383,6 +383,9 @@ button.fab .badge{position:absolute;right:-6px;bottom:-4px;min-width:26px;height
 header.top .hbtn.ajuda{margin-left:auto;margin-right:8px;font:700 19px Literata,Georgia,serif;color:var(--blue);cursor:pointer}header.top .hbtn.ajuda+.hbtn.fam{margin-left:0}.toprow{justify-content:flex-end}
 .seg.s3{grid-template-columns:repeat(3,1fr);margin:0}
 
+.sheet .rtiles{margin-top:10px}
+#sheet .rtiles{grid-template-columns:repeat(3,1fr);gap:8px}#sheet .rt{padding:10px 4px}#sheet .rt span{font-size:24px}#sheet .rt b{font-size:14px}
+
 </style>
 </head>
 <body>
@@ -1865,7 +1868,7 @@ function layout(body, tab) {
     <a class="hbtn" href="#mais" aria-label="Mais opções" ${tab === 'mais' ? 'aria-current="page"' : ''}>${icon('mais')}</a></header>
     <main>${memoryOnly ? '<div class="note warn">Este navegador não permite salvar dados. O que você fizer agora será perdido ao fechar. Abra o arquivo do Compasso direto no navegador do aparelho.</div>' : ''}${body}</main>
     <nav class="bottom" aria-label="Navegação principal">${tabs.map(t => t ? `<a href="#${t[0]}" class="${tab === t[0] ? 'on' : ''}" ${tab === t[0] ? 'aria-current="page"' : ''}>${icon(t[0])}${t[1]}</a>`
-      : `<div class="fabcell"><button class="fab" data-act="perfis" aria-label="Trocar de perfil. Agora: ${esc(c ? c.nome : 'nenhum')}" aria-haspopup="dialog">${LOGO(36)}<span class="badge">${c ? esc(inicial(c.nome)) : '+'}</span></button><span class="fablabel">${esc(nome1)}</span></div>`).join('')}</nav>`;
+      : `<div class="fabcell"><button class="fab" data-act="perfis" aria-label="Registrar ou trocar de perfil. Agora: ${esc(c ? c.nome : 'nenhum')}" aria-haspopup="dialog">${LOGO(36)}<span class="badge">${c ? esc(inicial(c.nome)) : '+'}</span></button><span class="fablabel">${esc(nome1)}</span></div>`).join('')}</nav>${regAberto && c ? regSheet(c) : ''}`;
 }
 /* Folha de perfis: trocar de criança ou ir ao caminho do responsável */
 function sheetHtml() {
@@ -1873,7 +1876,9 @@ function sheetHtml() {
   const outros = {}; for (const k of S.children) for (const [id, t] of Object.entries(k.tutores || {})) if (id !== me.id) outros[id] = { ...t, id };
   const tile = (attrs, cor, ini, nome, sub, on) => `<button class="pf ${on ? 'on' : ''}" ${attrs}><span class="pfa" style="background:${cor}">${esc(ini)}</span><b>${esc(nome)}</b><small>${esc(sub || '')}</small></button>`;
   return `<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Quem estamos acompanhando"><div class="sheet-bg" data-act="sheetclose"></div><div class="panel">
-    <div class="grab" aria-hidden="true"></div><h2>Quem estamos acompanhando?</h2>
+    <div class="grab" aria-hidden="true"></div>
+    ${c ? `<h2>Registrar</h2><div class="rtiles">${REG_TIPOS.map(([k, e, t]) => `<button type="button" class="rt" data-act="fabreg" data-t="${k}"><span>${e}</span><b>${t}</b></button>`).join('')}</div>` : ''}
+    <h2 style="margin-top:18px">Quem estamos acompanhando?</h2>
     <h3 class="sec2">Crianças</h3>
     <div class="pfs">${S.children.map(k => tile(`data-act="pickchild" data-id="${esc(k.id)}"`, corDe(k), inicial(k.nome), k.nome, k.nascimento ? ageLabel(k) : '', c && k.id === c.id)).join('')}${tile('data-act="pickadd"', 'var(--soft)', '+', 'Adicionar', 'nova criança', false).replace('class="pf "', 'class="pf add"')}</div>
     <h3 class="sec2">Responsáveis</h3>
@@ -1979,8 +1984,7 @@ routes.inicio = () => {
   const maisN = Math.max(0, pend.length - 1) + (resto.length ? 1 : 0);
   return layout(`
     <p class="greet">${greeting()}, ${esc(S.me.nome)}</p>
-    ${inicioToggle('lista')}
-    <div class="card hoje"><div class="row" style="gap:14px"><span class="avatar big" style="background:${corDe(c)}">${esc(inicial(c.nome))}</span><div style="flex:1;min-width:0"><b style="font-size:20px;font-family:Literata,Georgia,serif">${esc(c.nome)}</b><br><small class="mute">${esc(ageLabel(c))} · ${esc(st.curto)}${ct ? ' · ' + esc(tempName(ct)) : ''}</small></div>
+        <div class="card hoje"><div class="row" style="gap:14px"><span class="avatar big" style="background:${corDe(c)}">${esc(inicial(c.nome))}</span><div style="flex:1;min-width:0"><b style="font-size:20px;font-family:Literata,Georgia,serif">${esc(c.nome)}</b><br><small class="mute">${esc(ageLabel(c))} · ${esc(st.curto)}${ct ? ' · ' + esc(tempName(ct)) : ''}</small></div>
       <div class="ring" style="--p:${pct}" role="img" aria-label="${feitosHoje} de ${total} ações de hoje"><b>${feitosHoje}/${total}</b></div></div>
       <div class="days" aria-label="${nDias} dia${nDias === 1 ? '' : 's'} com ação nesta semana">${dias.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}</i>`).join('')}</div>
       ${cuidadosDe(c, 'cuidado').length ? `<p class="mute" style="margin:8px 0 0;font-size:15px"><a href="#equipe" style="color:inherit">⚠️ ${cuidadosDe(c, 'cuidado').length} ${cuidadosDe(c, 'cuidado').length === 1 ? 'cuidado especial' : 'cuidados especiais'}</a></p>` : ''}</div>
@@ -1992,7 +1996,7 @@ routes.inicio = () => {
       ${resto.length ? `<p class="mute" style="margin:0 0 8px;font-size:15px">Mais da semana · ${nResto} ${nResto === 1 ? 'ação' : 'ações'}</p>${resto.map(m => metaFold(pl, m, false)).join('')}` : ''}
       ${pend.length > 1 ? `<div class="list-rows" style="margin-top:10px">${pend.slice(1).map(([h, t, d]) => rowLink(h, '✨', t, d)).join('')}</div>` : ''}
     </div></details>` : ''}
-    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a> · <a href="#trilhas">Trilhas</a></p>${regAberto ? regSheet(c) : ''}`, 'inicio');
+    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a> · <a href="#trilhas">Trilhas</a></p>`, 'inicio');
 };
 const openState = {};
 function guiaDe(m) {
@@ -2906,7 +2910,6 @@ function metaPilar(m) {
   if (m.tipo === 'desafio') return PROJETOS.find(p => p.desafio === m.desafio)?.pilar || MOD_PILAR[m.modulo] || 'carater';
   return MOD_PILAR[m.modulo] || 'carater';
 }
-const inicioToggle = () => `<div class="toprow"><button type="button" class="regplus" data-act="regabrir" aria-label="Registro rápido: birra, refeição, soneca, noite ou diário">＋<small>Registrar</small></button></div>`;
 /* --- Evolução e relatório mensal --- */
 let evMes = null;
 const mesAtual = () => localDate().slice(0, 7);
@@ -3182,7 +3185,6 @@ function render() {
   else if (h === 'crianca-nova') html = routes.crianca('nova');
   else html = (routes[h] || routes.inicio)();
   if (!/^(sono|proj-)/.test(h)) { calAberto = null; projVista = 'lista'; }
-  if (h !== 'inicio') { regAberto = false; regTipo = null; regSel = {}; regTexto = ''; }
   const _ps = document.querySelector('#psheet .panel')?.scrollTop;
   stopVoz(); $('#app').innerHTML = html; applyPalette(); addVoz();
   if (_ps) { const n = document.querySelector('#psheet .panel'); if (n) n.scrollTop = _ps; }
@@ -3203,6 +3205,7 @@ const actions = {
   evmes: el => { evMes = mesMove(evMes || mesAtual(), +el.dataset.n); if (evMes > mesAtual()) evMes = mesAtual(); render(); window.scrollTo(0, 0); },
   evcopiar: async () => { const c = child(), ym = evMes || mesAtual(), tx = relatorioTexto(c, ym, evolucaoDados(c, ym)); try { await navigator.clipboard.writeText(tx); toast('Resumo copiado.'); } catch (e) { if (!downloadText('compasso-relatorio-' + ym + '.txt', tx)) toast('Não foi possível copiar.'); } },
   evimprimir: () => window.print(),
+  fabreg: el => { document.getElementById('sheet')?.remove(); regAberto = true; regTipo = el.dataset.t; regSel = {}; regTexto = ''; render(); },
   regabrir: () => { regAberto = true; regTipo = null; regSel = {}; if ((location.hash.slice(1) || 'inicio') !== 'inicio') { location.hash = 'inicio'; return; } render(); },
   regfechar: () => { regAberto = false; regTipo = null; regSel = {}; regTexto = ''; render(); },
   regtipo: el => { regTipo = el.dataset.t || null; regSel = regTipo === 'refeicao' ? { ref: refPorHora() } : {}; render(); },
@@ -3438,14 +3441,14 @@ const TOUR_PASSOS = [
   { t: 'Bem-vindo(a) ao Compasso', x: 'Vamos fazer um passeio rápido de 1 minuto para você saber onde está cada coisa. Dá para pular quando quiser.' },
   { el: 'nav.bottom a[href="#inicio"]', t: 'Início', x: 'O dia de hoje: o que fazer, o evangelho e os registros rápidos do seu filho.' },
   { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'A árvore da educação: sono, rotina, alimentação, virtudes… cada trilha no ritmo da idade.' },
-  { el: 'nav.bottom .fab', t: 'Trocar de pessoa', x: 'Toque no logo para trocar de criança ou ver o caminho de outro responsável. Aqui também se cadastra um novo filho.' },
+  { el: 'nav.bottom .fab', t: 'Registrar e trocar de pessoa', x: 'O botão do meio abre os registros rápidos (birra, refeição, soneca, noite, diário) e também troca de criança, mostra o outro responsável e cadastra um novo filho.' },
   { el: 'nav.bottom a[href="#diario"]', t: 'Diário', x: 'Anote o que observou. Os dois responsáveis veem o que o outro registra.' },
   { el: 'header.top .hbtn.fam', t: 'Família', x: 'Aqui você convida o outro responsável, permite pedidos de entrada e vê onde os dados ficam guardados.' },
   { el: 'header.top .hbtn[href="#mais"]', t: 'Mais', x: 'Evolução, conversa do casal, projeto da família, seu perfil e o resto. Para rever este passeio, procure “Rever o tour” aqui.' }
 ];
 let tourI = 0, tourOn = false, tourTela = false, tourPassos = TOUR_PASSOS;
 const TOURS = {
-  inicio: [{ t: 'Início: o dia de hoje', x: 'Aqui fica só o que importa hoje. Comece pelo que está no topo e vá descendo, sem pressa.' }, { el: '.toprow .regplus', t: 'Registrar', x: 'Em poucos toques: birra, refeição, soneca, noite, ou uma entrada no diário que o app classifica sozinho. Também dá para ditar.' }, { el: '.card.hoje', t: 'Hoje', x: 'O anel mostra quanto do dia já foi feito. Toque em cada ação para marcar.' }, { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'Para ver o todo: a árvore da educação e os projetos desta fase.' }],
+  inicio: [{ t: 'Início: o dia de hoje', x: 'Aqui fica só o que importa hoje. Comece pelo que está no topo e vá descendo, sem pressa.' }, { el: '.card.hoje', t: 'Hoje', x: 'O anel mostra quanto do dia já foi feito. Toque em cada ação para marcar.' }, { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'Para ver o todo: a árvore da educação e os projetos desta fase.' }],
   caminho: [{ t: 'O caminho em árvore', x: 'A Fé é a raiz, o Vínculo é o tronco, e Corpo e ritmo e Caráter são os galhos. Os frutos são o que já foi conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Troque aqui entre a árvore e a lista dos projetos, como preferir.' }, { el: '.treec', t: 'Toque num projeto', x: 'Cada ponto é um projeto desta fase. Toque para abrir, escolher a data de início e acompanhar os passos.' }],
   'caminho-lista': [{ t: 'O caminho em lista', x: 'Os projetos de cada pilar, com o estado de cada um: sugerido, planejado, em andamento ou conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Volte à árvore quando quiser ver o todo.' }, { el: '.list-rows.slim', t: 'Evolução', x: 'O relatório do mês: o que foi feito, o que melhorou e onde ter atenção.' }],
   plano: [{ t: 'Plano da semana', x: 'Poucas ações por semana, feitas para o temperamento de vocês e o da criança.' }, { el: 'main .card', t: 'Metas', x: 'Cada meta tem ações pequenas. Marque o dia em que fez cada uma.' }, { el: 'main details.fold', t: 'No fim da semana', x: 'Avalie como foi. O plano da próxima semana se ajusta ao que funcionou.' }],
