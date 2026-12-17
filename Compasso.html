@@ -1256,6 +1256,9 @@ function currentPlan(c) {
 
 
 /* ---------- sincronização com o servidor local da família (opcional) ---------- */
+const SERVIDOR_PADRAO = 'https://compasso-edu.fly.dev'; // servidor do Compasso (não é mostrado ao usuário)
+const urlEfetiva = v => (v || '').trim().replace(/\/+$/, '') || (S.sync?.url || '').replace(/\/+$/, '') || (srvInfo ? location.origin : SERVIDOR_PADRAO);
+const servidorPadrao = u => !u || u.replace(/\/+$/, '') === SERVIDOR_PADRAO;
 const syncCfg = () => S.sync || (S.sync = { url: '', token: '', ultimo: null, auto: true });
 let syncTimer = null, syncing = false;
 async function syncNow(manual) {
@@ -1382,9 +1385,8 @@ async function criarConvite() {
   } catch (e) { toast('Não foi possível criar o convite: ' + e.message); }
 }
 /* Criar família: a palavra é gerada pelo app (não editável) e o servidor garante que seja única. */
-async function criarFamilia() {
-  const url = (document.getElementById('su')?.value || syncCfg().url || '').trim().replace(/\/+$/, '');
-  if (!url) { toast('Informe o endereço do servidor.'); return; }
+async function criarFamilia(urlInformada) {
+  const url = urlEfetiva(urlInformada !== undefined ? urlInformada : document.getElementById('su')?.value);
   for (let i = 0; i < 5; i++) {
     const w = novaPalavraFamilia();
     try {
@@ -1397,7 +1399,7 @@ async function criarFamilia() {
   }
   toast('Não foi possível gerar uma palavra única. Tente de novo.');
 }
-let pedidosVistos = new Set();
+let pedidosVistos = new Set(), sairArm = false;
 async function carregarPedidos() {
   const cfg = syncCfg(); if (!cfg.url || !cfg.token || !hasSubtle || document.hidden) return;
   try {
@@ -1805,6 +1807,9 @@ routes.boasvindas = () => `<main>
     <label for="nome">Como podemos chamar você?</label><input id="nome" name="nome" required autocomplete="given-name" placeholder="Seu nome">
     <label>Você é</label>
     <div class="chips">${['Mãe', 'Pai', 'Avó ou avô', 'Outro responsável'].map((p, i) => `<label class="chip"><input type="radio" name="papel" value="${p}" ${i === 0 ? 'checked' : ''}><span>${p}</span></label>`).join('')}</div>
+    <label>Onde guardar a família?</label>
+    <div class="chips"><label class="chip"><input type="radio" name="onde" value="local" checked><span>Só neste aparelho</span></label><label class="chip"><input type="radio" name="onde" value="servidor"><span>No servidor Compasso (sincroniza com o outro responsável)</span></label></div>
+    <details class="fold" style="margin-top:8px"><summary>Modo avançado</summary><div class="in"><label for="wsrv">Endereço de outro servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="wsrv" name="srv" inputmode="url" placeholder="https://meu-servidor.exemplo"></div></details>
     <p></p><button type="submit" class="big">Começar</button>
   </form></div>
   <ol class="steps" style="margin:24px 4px"><li><b>Cadastre seu filho</b> ou filha, até na gestação.</li><li><b>Receba um plano</b> pequeno e feito para a idade e o jeito de vocês.</li><li><b>Pratique e avalie</b> a cada semana; o plano cresce com vocês.</li></ol>`
@@ -1817,7 +1822,7 @@ routes.boasvindas = () => `<main>
   <details class="fold" ${welcomeSrv.url || welcomeSrv.tutores || welcomeSrv.detected ? 'open' : ''}><summary>🏠 Entrar pelo servidor da família</summary><div class="in">
     ${welcomeSrv.convite ? '<div class="note ok"><b>Entrada permitida.</b> O endereço e a palavra da família já estão preenchidos. Toque em “Buscar no servidor”.</div>' : ''}
     <p class="mute">Se vocês rodam o servidor do Compasso em casa, traga tudo de lá.</p>
-    <label for="wu">Endereço do servidor</label><input id="wu" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(welcomeSrv.url || (/^https?:/.test(location.protocol) && welcomeSrv.detected ? location.origin : ''))}">
+    <label for="wu">Endereço do servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="wu" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(welcomeSrv.url || (/^https?:/.test(location.protocol) && welcomeSrv.detected ? location.origin : ''))}">
     <label for="wt">Palavra da família que você já tem <small class="mute">(criada pelo app quando a família foi criada)</small></label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
     <p></p><button class="ghost" data-act="welcomesrv">Buscar no servidor</button>
     ${welcomeSrv.tutores ? (welcomeSrv.tutores.length ? `<p style="margin-top:16px"><b>Quem é você?</b></p><div class="row">${welcomeSrv.tutores.map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="ghost" data-act="welcomenew">Sou um novo responsável</button></div>` : '<div class="note">O servidor respondeu, mas ainda não há caminhos com essa palavra da família.</div>') : ''}</div></details>
@@ -2385,21 +2390,28 @@ routes.compartilhar = () => {
       : '<button data-act="criarconvite">Criar convite</button>'}
     ${pedidosPend.length ? `<h3 style="margin-top:18px">Pedidos de entrada</h3>${pedidosPend.map(p => `<div class="note warn"><b>${esc(p.nome)}</b> quer entrar na família.<br>Código de verificação: <b style="font-size:20px">${esc(p.cod)}</b><br><small>Só permita se o código for o mesmo que aparece na tela dessa pessoa e se você a conhece.</small>
       <div class="row" style="margin-top:10px"><button data-act="permitir" data-id="${esc(p.id)}">Permitir</button><button class="ghost" data-act="recusar" data-id="${esc(p.id)}">Recusar</button></div></div>`).join('')}` : ''}</div>` : ''}
-  <div class="card"><h2>Servidor da família</h2>
-    <p>Se vocês rodam o servidor do Compasso em casa (um container no computador ou num mini servidor), os aparelhos sincronizam sozinhos pela rede de casa e tudo fica guardado num banco de dados.</p>
-    <form data-form="sync">
-      <label for="su">Endereço do servidor</label><input id="su" name="url" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(syncCfg().url)}">
-      ${syncCfg().token ? `<input type="hidden" name="token" value="${esc(syncCfg().token)}">` : `<div class="row" style="margin:10px 0"><button type="button" data-act="criarfamilia">Criar família neste servidor</button></div>
-      <p class="mute"><small>O app cria a palavra da família sozinho, única no servidor. Você não precisa inventar nada.</small></p>
-      <details class="fold"><summary>Já tenho a palavra de uma família</summary><div class="in"><label for="st">Palavra da família <small class="mute">(a que o app criou; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none"></div></details>`}
+  <div class="card"><h2>Onde guardar a família</h2>
+    ${syncCfg().token ? `<p>Sua família está <b>${servidorPadrao(syncCfg().url) ? 'no servidor Compasso' : 'no servidor ' + esc(syncCfg().url)}</b>. Os aparelhos sincronizam sozinhos e o conteúdo vai cifrado, só quem tem a palavra da família consegue ler.</p>
+    <form data-form="sync"><input type="hidden" name="url" value="${esc(syncCfg().url)}"><input type="hidden" name="token" value="${esc(syncCfg().token)}">
       <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
-      <div class="row"><button type="submit">Salvar e sincronizar</button>${syncCfg().url ? '<button type="button" class="ghost" data-act="syncnow">Sincronizar agora</button>' : ''}</div>
-    </form>
+      <div class="row"><button type="submit">Salvar e sincronizar</button><button type="button" class="ghost" data-act="syncnow">Sincronizar agora</button></div>
+    </form>`
+    : `<p>Agora a família está <b>só neste aparelho</b>: nada sai daqui. Para sincronizar com o outro responsável, crie a família no servidor. O app gera sozinho a palavra da família, única e segura.</p>
+    <div class="row"><button data-act="criarfamilia">Criar família no servidor Compasso</button></div>
+    <details class="fold" style="margin-top:14px"><summary>Modo avançado</summary><div class="in">
+      <form data-form="sync">
+        <label for="su">Endereço de outro servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="su" name="url" inputmode="url" placeholder="https://meu-servidor.exemplo" value="${esc(servidorPadrao(syncCfg().url) ? '' : syncCfg().url)}">
+        <div class="row" style="margin:10px 0"><button type="button" class="ghost" data-act="criarfamilia">Criar família neste servidor</button></div>
+        <label for="st">Já tenho a palavra de uma família <small class="mute">(a que o app criou; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none">
+        <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
+        <div class="row"><button type="submit">Entrar na família</button></div>
+      </form></div></details>`}
     ${syncCfg().url && syncCfg().token ? `<div class="note ok"><b>Palavra da família</b> (anote num lugar seguro; sem ela ninguém recupera os dados):
       <code class="big" style="margin-top:8px">${esc(syncCfg().token)}</code>
       <div class="row" style="margin-top:10px"><button class="ghost" data-act="palavracopiar">Copiar palavra</button></div></div>` : ''}
     ${syncCfg().ultimo ? `<p class="mute"><small>Última sincronização: ${new Date(syncCfg().ultimo).toLocaleString('pt-BR')}</small></p>` : ''}
-    ${syncCfg().erro ? `<div class="note warn">Última tentativa falhou: ${esc(syncCfg().erro)}</div>` : ''}</div>
+    ${syncCfg().erro ? `<div class="note warn">Última tentativa falhou: ${esc(syncCfg().erro)}</div>` : ''}
+    ${syncCfg().token ? `<p style="margin-top:14px"><button class="ghost" data-act="sairfamilia">${sairArm ? 'Toque de novo para confirmar' : 'Voltar a usar só neste aparelho'}</button></p>${sairArm ? '<div class="note warn">Este aparelho deixa de sincronizar e esquece a palavra da família. Os dados continuam aqui. Anote a palavra antes, se quiser voltar depois.</div>' : ''}` : ''}</div>
   <p class="mute"><small>Os dados de ambos se juntam: diário, marcos, avaliações e conversas. Quando os dois editam a mesma coisa, vale a versão mais recente. Compartilhe de novo sempre que quiserem sincronizar.</small></p>`, 'mais');
 };
 
@@ -2821,6 +2833,7 @@ const actions = {
   sharefile: () => { if (!downloadText(shareCache.name, shareCache.text)) toast('Download bloqueado. Use "Copiar código".'); },
   sharecopy: () => copyText(shareCache.text),
   criarfamilia: () => criarFamilia(),
+  sairfamilia: () => { if (!sairArm) { sairArm = true; render(); return; } sairArm = false; Object.assign(syncCfg(), { url: '', token: '', ultimo: null, erro: '' }); saveRaw(); toast('Pronto: este aparelho voltou a usar só os dados locais.'); render(); },
   palavracopiar: () => copyText(syncCfg().token),
   criarconvite: () => criarConvite(),
   convitecopiar: () => copyText(conviteCriado?.link || ''),
@@ -2865,8 +2878,7 @@ const actions = {
   tojauso: () => { welcomeMode = 'jauso'; render(); },
   restorepaste: () => { const t = $('#bkt').value; if (!t.trim()) { toast('Cole o conteúdo da cópia.'); return; } restoreFromText(t); },
   welcomesrv: async el => {
-    const url = $('#wu').value.trim().replace(/\/+$/, ''), token = $('#wt').value.trim();
-    if (!url) { toast('Informe o endereço do servidor.'); return; }
+    const url = urlEfetiva($('#wu').value), token = $('#wt').value.trim();
     { const er = palavraErro(token, await servidorNaInternet(url)); if (er) { toast(er); return; } }
     el.disabled = true; el.textContent = 'Buscando…';
     try {
@@ -2917,6 +2929,7 @@ const forms = {
     for (const c of S.children) { c.tutores = c.tutores || {}; c.tutores[S.me.id] = { nome, papel, temp: S.me.temp }; }
     save(); if (S.sync?.url && S.sync?.token && !S.sync.ultimo) { syncNow(true).then(() => { if (S.children.length) { location.hash = 'inicio'; render(); } }); }
     location.hash = S.children.length ? 'inicio' : 'crianca-nova'; render();
+    if (fd.get('onde') === 'servidor' && !S.sync?.token) criarFamilia(fd.get('srv') || '');
   },
   child: (fd, f) => {
     const id = f.dataset.id; let c = id ? S.children.find(x => x.id === id) : null; const novo = !c;
@@ -2939,7 +2952,7 @@ const forms = {
   },
   sonodata: fd => { const d = fd.get('data'); if (!d) return; agendaAlvo(child(), d); },
   sonho: fd => { const c = child(); c.sonho = { texto: (fd.get('texto') || '').trim(), ts: now(), por: S.me.id }; c.atualizado = now(); save(); render(); toast('Salvo.'); },
-  sync: async fd => { const t = (fd.get('token') || '').trim(); if (t) { const er = palavraErro(t, await servidorNaInternet((fd.get('url') || '').trim())); if (er) { toast(er); return; } } Object.assign(syncCfg(), { url: (fd.get('url') || '').trim(), token: t, auto: !!fd.get('auto') }); saveRaw(); render(); syncNow(true); },
+  sync: async fd => { const t = (fd.get('token') || '').trim(), url = urlEfetiva(fd.get('url')); if (t) { const er = palavraErro(t, await servidorNaInternet(url)); if (er) { toast(er); return; } } Object.assign(syncCfg(), { url, token: t, auto: !!fd.get('auto') }); saveRaw(); render(); syncNow(true); },
   aval: (fd, f) => { const pl = S.plans[f.dataset.plan]; pl.avaliacao = Object.assign(pl.avaliacao || { notas: {} }, { funcionou: fd.get('funcionou'), ajustar: fd.get('ajustar'), data: localDate() }); pl.atualizado = now(); save(); render(); toast('Avaliação salva. O próximo plano vai se ajustar.'); }
 };
 document.addEventListener('change', e => { const el = e.target.closest?.('select[data-div]'); if (!el) return; const c = child(); c.divisao = c.divisao || {}; c.divisao[el.dataset.div] = { quem: el.value, ts: now(), por: S.me.id }; save(); toast('Combinado salvo.'); });
