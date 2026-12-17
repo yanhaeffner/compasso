@@ -388,3 +388,15 @@ header.top .hbtn.ajuda{margin-left:auto;margin-right:8px;font:700 19px Literata,
 .intro-top{display:flex;align-items:center;gap:10px;margin:6px 4px 14px;font-family:Literata,Georgia,serif;font-size:22px;color:var(--blue)}
 
 .chk input[type=checkbox],.chip input[type=radio]{border-color:light-dark(#b9b2a0,#7d8fae)}
+/* computador: menu lateral e coluna mais larga */
+@media (min-width:1000px){
+nav.bottom{left:0;right:auto;top:var(--topo,64px);bottom:0;transform:none;width:224px;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--card);display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:18px 12px;overflow:auto}
+nav.bottom a{flex-direction:row;justify-content:flex-start;gap:14px;font-size:16px;padding:0 16px;min-height:48px;border-radius:14px}
+nav.bottom a svg{flex:none}
+.fabcell{order:-1;min-height:0;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;margin:0 0 14px;padding:0 4px}
+button.fab{position:relative;left:auto;bottom:auto;transform:none;width:56px;height:56px;border-color:var(--card);flex:none}
+button.fab:hover{transform:none}
+.fablabel{max-width:none;padding:0;font-size:15px}
+main{max-width:880px;position:relative;left:112px;padding-bottom:60px}
+.toast{bottom:28px}
+}
