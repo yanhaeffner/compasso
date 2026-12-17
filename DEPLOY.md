@@ -47,5 +47,5 @@ Falta só dar a chave a ele, uma vez:
    Nunca coloque essa chave no código nem em mensagens.
 3. Pronto. Para testar sem esperar um merge: aba *Actions › Publicar no Fly.io › Run workflow*.
 
-Se o job falhar logo no `checkout` (o repositório usa o formato de hash SHA-256, que alguns serviços ainda não entendem),
-use a publicação manual (`fly deploy`) ou recrie o repositório em SHA-1.
+O repositório usa hashes SHA-256, por isso o fluxo usa `actions/checkout@v7` (versões antigas não entendem esse formato).
+Se o job falhar logo no `checkout`, use a publicação manual (`fly deploy`) ou recrie o repositório em SHA-1.
