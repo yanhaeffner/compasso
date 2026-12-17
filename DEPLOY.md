@@ -36,3 +36,16 @@ limite de tentativas, HTTPS obrigatório, hash lento (scrypt) com segredo do ser
 - **Backups:** o servidor guarda as últimas 14 cópias em `/data/backups` (a cada 6 h), e o Fly faz snapshots diários do disco.
   Para baixar uma cópia: `fly ssh sftp get /data/backups/ARQUIVO.db`
 - Ficar com uma só máquina: o banco é SQLite em disco, então não aumente o número de máquinas.
+
+## Publicação automática (a cada merge na master)
+
+O repositório tem `.github/workflows/fly-deploy.yml`: quando algo entra na `master`, o GitHub publica no Fly sozinho.
+Falta só dar a chave a ele, uma vez:
+
+1. No terminal: `fly tokens create deploy -a compasso-edu` e copie o texto que aparece (começa com `FlyV1`).
+2. No GitHub, em *Settings › Secrets and variables › Actions › New repository secret*, crie `FLY_API_TOKEN` e cole o texto.
+   Nunca coloque essa chave no código nem em mensagens.
+3. Pronto. Para testar sem esperar um merge: aba *Actions › Publicar no Fly.io › Run workflow*.
+
+Se o job falhar logo no `checkout` (o repositório usa o formato de hash SHA-256, que alguns serviços ainda não entendem),
+use a publicação manual (`fly deploy`) ou recrie o repositório em SHA-1.
