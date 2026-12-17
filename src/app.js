@@ -138,11 +138,12 @@ function historicoAcoes(c, ws) {
 }
 const comNome = (t, c) => t.replace(/\b(d?)ele\(a\)/g, (m, d) => d ? 'de ' + c.nome : c.nome);
 /* Ações extras que nascem do que se sabe desta criança e deste responsável: temperamento, registros e retrato. */
-function extrasDesafio(c, desId, ct) {
+function extrasDesafio(c, desId, ct, band) {
   const out = [], k = { birras: 'birra', alimentacao: 'refeicao', sono: 'soneca' }[desId];
   if (k) { try { padroes(c).cards.filter(y => y.k === k && y.x).forEach(y => out.push(`Pelos registros de ${c.nome}: ${y.x}`)); } catch (e) { /* sem registros */ } }
   if (desId === 'paciencia') { const mt = S.me.temp; if (mt) out.push(...TEMPS[mt.primario].tutor); }
   else if (ct && ['birras', 'obediencia', 'rotina', 'alimentacao', 'sono'].includes(desId)) out.push(...TEMPS[ct.primario].crianca.map(t => comNome(t, c)));
+  out.push(...((EXTRAS_DESAFIO[desId] || {})[band] || []).map(t => comNome(t, c)));
   return out;
 }
 /* Escolhe n ações: fixa o que ainda não virou hábito, dispensa o que já foi consolidado e traz novidades da própria família. */
@@ -199,7 +200,7 @@ function generatePlan(c, ws) {
   const sp = c.sono?.ativo ? sonoPassoAtual(c) : null, SM = sp ? SONO_METODOS[c.sono.metodo] : null, tend = sp ? sonoTend(c) : null;
   const ajSono = tend?.tipo === 'sem' ? 'Depois de várias noites sem melhora, vale rever o método com calma, e falar com o pediatra se algo parecer físico.' : tend?.tipo === 'melhora' ? 'As noites estão melhorando. Mantenham o mesmo plano.' : '';
   if (sp && des.id === 'sono') metas.push({ id: uid(), tipo: 'desafio', desafio: des.id, titulo: des.nome, modulo: 'sono', dica: `Método: ${SM.nome}. ${sp.t}.`, ajuste: ajSono || ajuste, acoes: acoes(sp.a.slice(0, Math.max(n, 2))) });
-  else { const base = des.fase?.[st.id] || des.acoes[band], ext = extrasDesafio(c, des.id, ct); metas.push({ id: uid(), tipo: 'desafio', desafio: des.id, titulo: des.nome, modulo: des.modulo, dica: ct && mod?.tempo?.[ct.primario] ? mod.tempo[ct.primario] : '', ajuste, acoes: acoes(escolherAcoes(base, ext, hist, n, h, wn)) }); reservas[metas[metas.length - 1].id] = [...base, ...ext]; }
+  else { const base = des.fase?.[st.id] || des.acoes[band], ext = extrasDesafio(c, des.id, ct, band); metas.push({ id: uid(), tipo: 'desafio', desafio: des.id, titulo: des.nome, modulo: des.modulo, dica: ct && mod?.tempo?.[ct.primario] ? mod.tempo[ct.primario] : '', ajuste, acoes: acoes(escolherAcoes(base, ext, hist, n, h, wn)) }); reservas[metas[metas.length - 1].id] = [...base, ...ext]; }
   if (sp && des.id !== 'sono') metas.push({ id: uid(), tipo: 'sono', titulo: `Sono: ${SM.nome.toLowerCase()}`, modulo: 'sono', dica: `${sp.t}.`, ajuste: ajSono, acoes: acoes(sp.a.slice(0, 2)) });
   const fv = (S.familia.virtudes || []).filter(id => VIRT_ACOES[id]);
   let v;
