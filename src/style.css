@@ -363,3 +363,6 @@ button.fab .badge{position:absolute;right:-6px;bottom:-4px;min-width:26px;height
 #tour .tour-rod span{display:flex;gap:12px;align-items:center}
 #tour .tour-seta{position:absolute;width:16px;height:16px;background:var(--card);transform:rotate(45deg)}
 #tour .tour-seta.cima{top:-8px}#tour .tour-seta.baixo{bottom:-8px}
+
+header.top .hbtn.ajuda{margin-left:auto;margin-right:8px;font:700 19px Literata,Georgia,serif;color:var(--blue);cursor:pointer}header.top .hbtn.ajuda+.hbtn.fam{margin-left:0}.toprow{justify-content:flex-end}
+.seg.s3{grid-template-columns:repeat(3,1fr);margin:0}
