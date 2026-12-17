@@ -1458,6 +1458,7 @@ const baseSync = () => (syncCfg().url || '').replace(/\/+$/, '');
 let conviteRecebido = null, conviteCriado = null, pedidosPend = [], pedido = null, pedidoTimer = null;
 try { pedido = JSON.parse(localStorage.getItem('compasso.pedido') || 'null'); } catch (e) { }
 const salvarConvite = () => { try { conviteRecebido ? localStorage.setItem('compasso.convite', JSON.stringify(conviteRecebido)) : localStorage.removeItem('compasso.convite'); } catch (e) { } };
+const salvarAprovado = o => { try { o ? localStorage.setItem('compasso.aprovado', JSON.stringify(o)) : localStorage.removeItem('compasso.aprovado'); } catch (e) { } };
 const salvarPedido = () => { try { pedido ? localStorage.setItem('compasso.pedido', JSON.stringify(pedido)) : localStorage.removeItem('compasso.pedido'); } catch (e) { } };
 (function lerConvite() {
   const m = /^#convite=([\w-]+)$/.exec(location.hash || '') || /[?&]convite=([\w-]+)/.exec(location.search || '');
@@ -1546,7 +1547,7 @@ async function checarPedido() {
     const palavra = new TextDecoder().decode(await aes('decrypt', key, unb64(o.iv), unb64(o.d)));
     const u = pedido.u, nomePedido = pedido.nome; pedido = null; salvarPedido();
     if (S.me) { Object.assign(syncCfg(), { url: u, token: palavra, auto: true }); saveRaw(); toast('Permitido! Você entrou na família.'); syncNow(true); render(); }
-    else { welcomeMode = 'jauso'; welcomeSrv = { url: u, token: palavra, tutores: null, rows: null, detected: welcomeSrv.detected, convite: true, nome: nomePedido, buscando: true }; render(); buscarFamilia(u, palavra); }
+    else { salvarAprovado({ u, token: palavra, nome: nomePedido }); welcomeMode = 'jauso'; welcomeSrv = { url: u, token: palavra, tutores: null, rows: null, detected: welcomeSrv.detected, convite: true, nome: nomePedido, buscando: true }; render(); buscarFamilia(u, palavra); }
   } catch (e) { }
 }
 /* Traz do servidor os caminhos da família e quem são os responsáveis (para a tela “Quem é você?”). */
@@ -3327,7 +3328,7 @@ const actions = {
   recusar: el => decidirPedido(el.dataset.id, 'recusar'),
   pedirentrada: () => pedirEntrada(document.getElementById('pn')?.value),
   cancelarpedido: () => cancelarPedido(),
-  convitesair: () => { conviteRecebido = null; salvarConvite(); pedido = null; salvarPedido(); clearInterval(pedidoTimer); welcomeSrv = { url: '', token: '', tutores: null, rows: null, detected: welcomeSrv.detected }; welcomeMode = 'novo'; render(); },
+  convitesair: () => { salvarAprovado(null); conviteRecebido = null; salvarConvite(); pedido = null; salvarPedido(); clearInterval(pedidoTimer); welcomeSrv = { url: '', token: '', tutores: null, rows: null, detected: welcomeSrv.detected }; welcomeMode = 'novo'; render(); },
   receive: async el => {
     const f = $('#sf').files[0]; let text = $('#sc').value.trim(); const pass = $('#sp').value;
     if (f) text = await f.text();
@@ -3372,9 +3373,9 @@ const actions = {
     S.sync = { url: welcomeSrv.url, token: welcomeSrv.token, ultimo: null, auto: true };
     syncing = true; try { for (const row of welcomeSrv.rows) mergeShare(row.payload); } finally { syncing = false; }
     S.current = S.children[0]?.id || null; S.sync.ultimo = now(); saveRaw();
-    toast(`Tudo carregado. Bem-vindo(a) de volta, ${d.nome}.`); location.hash = 'inicio'; render(); iniciarTour();
+    salvarAprovado(null); toast(`Tudo carregado. Bem-vindo(a) de volta, ${d.nome}.`); location.hash = 'inicio'; render(); iniciarTour();
   },
-  welcomenew: () => { S.sync = { url: welcomeSrv.url, token: welcomeSrv.token, ultimo: null, auto: true }; saveRaw(); welcomeMode = 'novo'; render(); $('#nome')?.focus(); },
+  welcomenew: () => { S.sync = { url: welcomeSrv.url, token: welcomeSrv.token, ultimo: null, auto: true }; saveRaw(); welcomeSrv = { ...welcomeSrv, convite: false }; welcomeMode = 'novo'; welcomeIntro = 'form'; render(); $('#nome')?.focus(); },
   backup: () => { if (!downloadText(`compasso-copia-${localDate()}.json`, JSON.stringify(S))) toast('Download bloqueado. Use "Copiar cópia".'); },
   backupcopy: () => copyText(JSON.stringify(S)),
   wipe: () => { if (!wipeArm) { wipeArm = true; render(); return; } try { localStorage.removeItem(KEY); } catch (e) { } S = blank(); wipeArm = false; location.hash = ''; render(); }
@@ -3408,6 +3409,7 @@ const forms = {
   me: fd => {
     const nome = fd.get('nome').trim(), papel = fd.get('papel');
     if (!S.me) S.me = { id: uid(), nome, papel, temp: null, criado: now() }; else Object.assign(S.me, { nome, papel });
+    salvarAprovado(null);
     for (const c of S.children) { c.tutores = c.tutores || {}; c.tutores[S.me.id] = { nome, papel, temp: S.me.temp }; }
     save(); const entrando = !!(S.sync?.url && S.sync?.token && !S.sync.ultimo);
     if (entrando) { location.hash = 'inicio'; render(); syncNow(true).then(() => { if (!S.children.length) location.hash = 'crianca-nova'; render(); }); }
@@ -3556,6 +3558,8 @@ load();
 if (conviteRecebido) { if (!S.me) welcomeMode = 'jauso'; else location.hash = 'familia'; }
 if (pedido && !S.me) welcomeMode = 'jauso';
 if (pedido && pedido.estado === 'pendente') { if (!S.me) welcomeMode = 'jauso'; iniciarEspera(); }
+/* Entrada já permitida, mas a pessoa ainda não escolheu quem é: retoma de onde parou. */
+if (!S.me) { try { const a = JSON.parse(localStorage.getItem('compasso.aprovado') || 'null'); if (a && a.u && a.token) { welcomeMode = 'jauso'; welcomeSrv = { url: a.u, token: a.token, tutores: null, rows: null, detected: welcomeSrv.detected, convite: true, nome: a.nome, buscando: true }; buscarFamilia(a.u, a.token); } } catch (e) { } } else salvarAprovado(null);
 setInterval(carregarPedidos, 8000); setTimeout(carregarPedidos, 2500);
 if (S.sync?.url && S.sync?.token) setTimeout(() => syncNow(false), 800);
 document.addEventListener('keydown', e => {
