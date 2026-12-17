@@ -155,12 +155,29 @@ function generatePlan(c, ws) {
   if (mt) { const T = TEMPS[mt.primario]; const i = wn % T.tutor.length; metas.push({ id: uid(), tipo: 'eu', titulo: `Para você: ${T.virtude.toLowerCase()}`, modulo: 'pais', dica: ct ? TEMP_COMBO[mt.primario][ct.primario] : '', acoes: acoes([T.tutor[i], T.tutor[(i + 1) % T.tutor.length]]) }); }
   else metas.push({ id: uid(), tipo: 'eu', titulo: 'Para você: conhecer-se', modulo: 'pais', dica: 'Educar começa por conhecer o próprio temperamento.', acoes: acoes(['Responder o questionário de temperamento no Compasso', 'Fazer um exame de consciência de 2 minutos antes de dormir']) });
   { const dp = dicaPadrao(c, des.id), m0 = metas.find(m => m.tipo === 'desafio'); if (dp && m0) m0.dica = (m0.dica ? m0.dica + ' ' : '') + dp; }
+  metas.push(...metasSemanais(c));
   return { key: planKey(c, ws), tutorId: S.me.id, tutorNome: S.me.nome, childId: c.id, semana: ws, fase: st.id, metas, avaliacao: null, criado: now(), atualizado: now() };
+}
+/* Metas de uma vez por semana (não entram na conta diária): tempo a sós e conversa do casal. */
+function metasSemanais(c) {
+  const mm = c.nascimento ? ageMonths(c.nascimento) : 0, nome = c.nome, acoes = arr => arr.map(t => ({ id: uid(), t, feito: [] })), out = [];
+  const a1 = mm < 0 ? 'Dez minutos de silêncio e oração com a mão na barriga, falando com o bebê pelo nome.'
+    : mm < 6 ? `Dez minutos de colo, olho no olho, só com ${nome}: sem celular, falando baixo e cantando.`
+    : mm < 18 ? `Dez minutos no chão, só com ${nome}: sem telas. Deixe que escolha o brinquedo e acompanhe o que faz, sem corrigir.`
+    : mm < 36 ? `Dez minutos só com ${nome}: sem telas e sem irmãos. Deixe que escolha a brincadeira e conte em voz alta o que vê, sem ensinar nem corrigir.`
+    : `Quinze minutos só com ${nome}: um passeio, um jogo ou uma conversa que ${nome} escolhe. Pergunte: "do que você mais gostou nesta semana?".`;
+  out.push({ id: uid(), tipo: 'asos', semanal: true, titulo: `Tempo a sós com ${nome}`, modulo: 'pais', dica: 'Educar é um encontro pessoal. Cada filho precisa sentir, toda semana, que tem um tempo só dele, sem dividir os pais com ninguém. Escolha agora o dia e a hora: é nesse tempo que a confiança cresce.', acoes: acoes([a1, `Escrever no Diário uma frase: o que ${nome} mostrou de único neste tempo?`]) });
+  if (Object.keys(c.tutores || {}).some(id => id !== S.me.id)) {
+    const ult = (S.reunioes || []).filter(r => r.childId === c.id && r.meta).sort((a, b) => b.data.localeCompare(a.data))[0];
+    out.push({ id: uid(), tipo: 'casal', semanal: true, titulo: 'Conversa do casal (15 minutos)', modulo: 'pais', link: '#equipe', linkTxt: 'Abrir a conversa guiada ›', dica: 'Pai e mãe educam juntos quando conversam a sós, com calma e sem a criança por perto.' + (ult ? ` Meta combinada na última conversa: ${ult.meta}.` : ''), acoes: acoes(['Combinar o dia e a hora fixos da conversa (domingo à noite costuma funcionar).', `Rezar um minuto, agradecer algo bom que cada um viu em ${nome} e responder juntos às perguntas guiadas.`]) });
+  }
+  return out;
 }
 function currentPlan(c) {
   const ws = weekStart(), k = planKey(c, ws);
   if ((sonoSync(c) | projSync(c)) && S.plans[k] && !S.plans[k].metas.some(m => m.acoes.some(a => a.feito.length))) delete S.plans[k];
   if (!S.plans[k]) { S.plans[k] = generatePlan(c, ws); save(); }
+  { const pl = S.plans[k], falta = metasSemanais(c).filter(m => !pl.metas.some(x => x.tipo === m.tipo)); if (falta.length) { pl.metas.push(...falta); save(); } }
   return S.plans[k];
 }
 
@@ -799,9 +816,9 @@ routes.inicio = () => {
     <p style="text-align:center"><a href="#familia">Ou entrar numa família que já existe</a></p>
     ${!S.me.temp ? `<div class="card"><h3>Enquanto isso, conheça seu temperamento</h3><p class="mute">Leva 2 minutos e deixa as orientações mais pessoais.</p><a class="btn ghost" href="#temp-eu">Fazer o questionário</a></div>` : ''}`, 'inicio');
   const st = stageOf(c), ct = childTemp(c), pl = currentPlan(c);
-  const total = pl.metas.reduce((a, m) => a + m.acoes.length, 0);
+  const diarias = pl.metas.filter(m => !m.semanal), total = diarias.reduce((a, m) => a + m.acoes.length, 0);
   const today = localDate();
-  const feitosHoje = pl.metas.reduce((a, m) => a + m.acoes.filter(x => x.feito.includes(today)).length, 0);
+  const feitosHoje = diarias.reduce((a, m) => a + m.acoes.filter(x => x.feito.includes(today)).length, 0);
   const pct = total ? Math.round(feitosHoje / total * 100) : 0;
   const dias = weekDays(pl), nDias = dias.filter(d => d.on).length;
   const pend = [];
@@ -819,7 +836,7 @@ routes.inicio = () => {
   const msg = pct >= 100 ? ['Dia cumprido. Que alegria!', 'Descanse: vocês estão no caminho.'] : pct > 0 ? ['Ótimo começo!', 'Falta pouco para fechar o dia.'] : nDias ? ['Um novo dia, um novo passo.', 'Comece por uma ação pequena.'] : ['Vamos começar com um passo pequeno?', 'Uma ação já faz diferença.'];
   const today2 = localDate();
   const ORD_META = { desafio: 0, sono: 1, preparo: 1, virtude: 2, encargo: 3, eu: 4 };
-  const ordenadas = [...pl.metas].sort((a, b) => (ORD_META[a.tipo] ?? 9) - (ORD_META[b.tipo] ?? 9));
+  const ordenadas = [...diarias].sort((a, b) => (ORD_META[a.tipo] ?? 9) - (ORD_META[b.tipo] ?? 9));
   const prim = ordenadas.slice(0, 3), resto = ordenadas.slice(3), firstOpen = prim.findIndex(m => m.acoes.some(a => !a.feito.includes(today2)));
   const nResto = resto.reduce((a, m) => a + m.acoes.length, 0);
   const ativoSono = c.sono?.ativo, prepSono = sonoPreparo(c), logHoje = (c.sonoLog || []).some(x => x.data === today2);
@@ -849,6 +866,7 @@ routes.inicio = () => {
     ${gospelCard()}
     <h2 class="sec">Para hoje</h2>
     ${prim.map((m, i) => metaFold(pl, m, i === firstOpen)).join('')}
+    ${pl.metas.some(m => m.semanal) ? `<h2 class="sec">Esta semana</h2>${pl.metas.filter(m => m.semanal).map(m => metaFold(pl, m, false)).join('')}` : ''}
     ${projCard}${quick}${slim}
     ${maisN ? `<details class="fold" data-k="inicio-mais" ${openState['inicio-mais'] ? 'open' : ''}><summary>Mais <span class="pill">${maisN}</span></summary><div class="in">
       ${resto.length ? `<p class="mute" style="margin:0 0 8px;font-size:15px">Mais da semana · ${nResto} ${nResto === 1 ? 'ação' : 'ações'}</p>${resto.map(m => metaFold(pl, m, false)).join('')}` : ''}
@@ -872,9 +890,9 @@ function howTo(m) {
     <p class="mute" style="font-size:15px"><b>${esc(p?.nome || '')}:</b> ${esc(g.porque)}</p>${m.dica ? `<div class="note">${esc(m.dica)}</div>` : ''}<a href="#trilha-${m.modulo}" style="font-size:15px">Ler a trilha ›</a></details>`;
 }
 function metaFold(pl, m, defOpen) {
-  const k = 'meta-' + m.id, today = localDate(), n = m.acoes.filter(a => a.feito.includes(today)).length, tot = m.acoes.length, done = n === tot;
+  const k = 'meta-' + m.id, today = localDate(), n = m.acoes.filter(a => m.semanal ? a.feito.length : a.feito.includes(today)).length, tot = m.acoes.length, done = n === tot;
   const open = openState[k] ?? defOpen;
-  return `<details class="fold meta" data-k="${k}" ${open ? 'open' : ''}><summary><span>${esc(m.titulo)}</span><span class="pill ${done ? 'ok' : ''}">${done ? '✓ ' : ''}${n}/${tot}</span></summary><div class="in">${m.acoes.map(a => checkItem(pl, m, a)).join('')}${howTo(m)}</div></details>`;
+  return `<details class="fold meta" data-k="${k}" ${open ? 'open' : ''}><summary><span>${esc(m.titulo)}</span><span class="pill ${done ? 'ok' : ''}">${done ? '✓ ' : ''}${n}/${tot}</span></summary><div class="in">${m.dica && m.semanal ? `<div class="note">${esc(m.dica)}</div>` : ''}${m.acoes.map(a => checkItem(pl, m, a)).join('')}${m.link ? `<p style="margin:8px 0 0"><a href="${m.link}" data-act="abrirreuniao">${esc(m.linkTxt || 'Abrir ›')}</a></p>` : ''}${m.semanal ? '' : howTo(m)}</div></details>`;
 }
 const monthsSince = d => (new Date() - parseLocal(d)) / (30.44 * 864e5);
 function weekDays(pl) {
@@ -882,8 +900,8 @@ function weekDays(pl) {
   return L.map((l, i) => { const d = new Date(start); d.setDate(d.getDate() + i); const k = localDate(d); return { l, today: k === today, on: pl.metas.some(m => m.acoes.some(a => a.feito.includes(k))) || !!S.evangelho?.[k]?.lido }; });
 }
 function checkItem(pl, m, a) {
-  const today = localDate(), on = a.feito.includes(today);
-  return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-act="toggle" data-plan="${esc(pl.key)}" data-meta="${m.id}" data-acao="${a.id}" ${on ? 'checked' : ''}><span><span class="t">${esc(a.t)}</span> <small>${a.feito.length}/7 dias</small></span></label>`;
+  const today = localDate(), on = m.semanal ? a.feito.length > 0 : a.feito.includes(today);
+  return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-act="toggle" data-plan="${esc(pl.key)}" data-meta="${m.id}" data-acao="${a.id}" ${on ? 'checked' : ''}><span><span class="t">${esc(a.t)}</span> <small>${m.semanal ? (on ? 'feito nesta semana' : 'uma vez por semana') : a.feito.length + '/7 dias'}</small></span></label>`;
 }
 
 /* --- Criança (cadastro/edição) --- */
@@ -1762,7 +1780,7 @@ function caminhoMini(c) {
 /* --- Início em árvore: cada galho mostra o que falta hoje --- */
 const MOD_PILAR = { sono: 'corpo', rotina: 'corpo', alimentacao: 'corpo', frustracao: 'carater', virtudes: 'carater', pais: 'vinculo', expectativas: 'vinculo', fe: 'fe' };
 function metaPilar(m) {
-  if (m.tipo === 'eu') return 'vinculo';
+  if (m.tipo === 'eu' || m.tipo === 'asos' || m.tipo === 'casal') return 'vinculo';
   if (m.tipo === 'virtude' || m.tipo === 'encargo') return 'carater';
   if (m.tipo === 'sono') return 'corpo';
   if (m.proj) return PROJETOS.find(p => p.id === m.proj)?.pilar || 'corpo';
@@ -1785,7 +1803,7 @@ function atividade(c, tutorId, de, ate) {
       const pil = metaPilar(m), o = r.pilar[pil] = r.pilar[pil] || { f: 0, e: 0 };
       for (const a of m.acoes) {
         const fs = a.feito.filter(d => d >= ini && d <= fim);
-        r.esperado += n; o.f += fs.length; o.e += n; r.feito += fs.length; fs.forEach(d => r.dias.add(d));
+        const ex = m.semanal ? 1 : n; r.esperado += ex; o.f += Math.min(fs.length, ex); o.e += ex; r.feito += Math.min(fs.length, ex); fs.forEach(d => r.dias.add(d));
         if (m.tipo === 'eu') { r.eu.e += n; r.eu.f += fs.length; }
         if (m.tipo === 'virtude' && fs.length) { const v = m.titulo.replace('Virtude da semana: ', ''); r.virt[v] = (r.virt[v] || 0) + fs.length; }
       }
@@ -1847,14 +1865,22 @@ routes.evolucao = () => {
   const bar = (v, cor) => `<div class="pbar" style="margin:4px 0"><i style="width:${v ?? 0}%;${cor ? 'background:' + cor : ''}"></i></div>`;
   let mesAnt = ''; const tl = lt.slice(0, 40).map(x => { const m = x.d.slice(0, 7), h = m !== mesAnt ? (mesAnt = m, `<h3 class="sec2">${esc(mesLabel(m))}</h3>`) : ''; return `${h}<div class="tle"><span class="te1">${x.e}</span><div><b>${esc(x.t)}</b><br><small class="mute">${esc(fmtDate(x.d))}</small></div></div>`; }).join('');
   const novaSemana = t.feito === 0 && c.criado && diasEntre(c.criado.slice(0, 10), localDate()) < 7;
+  const aSos = Object.values(S.plans).filter(pp => pp.childId === c.id && pp.semana >= d.de && pp.semana <= d.ate && pp.metas.some(m => m.tipo === 'asos' && m.acoes.some(a => a.feito.length))).length;
+  const gracas = [...d.marcos.slice(0, 4).map(x => '🌱 Conquista: ' + x), ...d.projs.map(x => '🌳 ' + x), ...(d.ev ? [`🙏 Evangelho em ${d.ev} ${d.ev === 1 ? 'dia' : 'dias'}`] : []), ...(aSos ? [`🤍 ${aSos} ${aSos === 1 ? 'semana' : 'semanas'} com tempo a sós com ${c.nome}`] : []), ...d.diario.filter(j => (j.texto || '').startsWith('Graça: ')).map(j => '✨ ' + j.texto.slice(7)), ...d.ins.filter(i => i.t === 'ok').map(i => '🌿 ' + i.x)];
+  const atencao = novaSemana ? [] : d.ins.filter(i => i.t === 'att').slice(0, 2);
+  const gracaCard = `<div class="card"><b style="font-size:19px">Graças do mês</b>${gracas.length ? `<ul style="margin:8px 0 0;padding-left:20px">${gracas.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : `<p class="mute" style="margin:6px 0 0">Ainda não anotamos nenhuma graça neste mês. Muitas vezes ela está no que parece pequeno.</p>`}
+    ${ym === mesAtual() ? `<form data-form="graca" style="margin-top:12px"><label for="gr">O que foi graça esta semana com ${esc(c.nome)}?</label><input id="gr" name="texto" maxlength="200" autocomplete="off" placeholder="Ex.: o primeiro sorriso depois da noite difícil"><p></p><button type="submit" class="ghost">Anotar graça</button></form>` : ''}</div>`;
   const ns = d.noites.length, h1 = d.noites.slice(0, Math.ceil(ns / 2)), h2 = d.noites.slice(Math.ceil(ns / 2)), av = a => a.length ? a.reduce((s, x) => s + x.desp, 0) / a.length : 0;
   return layout(`<p><a href="#caminho">‹ O caminho</a></p><h1>Evolução de ${esc(c.nome)}</h1>
   <div class="calh noprint" style="margin:0 0 10px;text-transform:none"><button type="button" class="calb" data-act="evmes" data-n="-1" aria-label="Mês anterior">‹</button><b>${esc(mesLabel(ym))}</b><button type="button" class="calb" data-act="evmes" data-n="1" ${ym >= mesAtual() ? 'disabled' : ''} aria-label="Próximo mês">›</button></div>
+  ${gracaCard}
   <div class="card"><div class="row sb"><b style="font-size:19px">${esc(c.nome)} neste mês</b></div>
     <p style="margin:6px 0 0">${d.regs.length || d.diario.length || ns ? `Vocês observaram ${esc(c.nome)}: <b>${d.regs.length}</b> ${d.regs.length === 1 ? 'registro rápido' : 'registros rápidos'}, <b>${d.diario.length}</b> no diário${ns ? `, <b>${ns}</b> ${ns === 1 ? 'noite anotada' : 'noites anotadas'}` : ''}. Observar é o primeiro passo de educar.` : `Ainda não há registros neste mês. Comecem pelo botão do meio: um toque já conta como observação.`}</p>${faltaPadroes(c)}</div>
-  <div class="card"><div class="row sb"><b style="font-size:19px">Constância do mês</b><span class="pill ${p >= 70 ? 'ok' : ''}">${novaSemana ? 'começando' : (p ?? 0) + '%'}</span></div>${bar(p)}
+  ${atencao.length ? `<div class="card"><b style="font-size:19px">Com carinho, para pensar</b><ul style="margin:8px 0 0;padding-left:20px">${atencao.map(i => `<li>${esc(i.x)}</li>`).join('')}</ul></div>` : ''}
+  <h2 class="sec">Os números do mês <small class="mute" style="text-transform:none;letter-spacing:0">· só para acompanhar</small></h2>
+  <div class="card" style="margin-top:0"><div class="row sb"><b style="font-size:19px">Constância do mês</b><span class="pill ${p >= 70 ? 'ok' : ''}">${novaSemana ? 'começando' : (p ?? 0) + '%'}</span></div>${bar(p)}
     <p class="mute" style="margin:6px 0 0">${novaSemana ? 'Primeira semana: sem cobrança. Marquem as ações em Início quando fizerem. ' : ''}${t.feito} de ${t.esperado} ações · ${t.dias.size} de ${d.decor} dias com ação · Evangelho em ${d.ev} dias${ns ? ` · ${ns} ${ns === 1 ? 'noite anotada' : 'noites anotadas'}` : ''}${d.diario.length ? ` · ${d.diario.length} no diário` : ''}</p></div>
-  <h2 class="sec">Por pilar</h2><div class="card" style="margin-top:0">${PILARES.map(P => { const o = t.pilar[P.id], v = o ? pctDe(o.f, o.e) : null; return `<div style="margin:0 0 12px"><div class="row sb"><span>${P.e} <b>${esc(P.nome)}</b></span><span class="mute">${v === null ? 'sem ações' : v + '%'}</span></div>${bar(v)}</div>`; }).join('')}</div>
+  <h3 class="sec2">Por pilar</h3><div class="card" style="margin-top:0">${PILARES.map(P => { const o = t.pilar[P.id], v = o ? pctDe(o.f, o.e) : null; return `<div style="margin:0 0 12px"><div class="row sb"><span>${P.e} <b>${esc(P.nome)}</b></span><span class="mute">${v === null ? 'sem ações' : v + '%'}</span></div>${bar(v)}</div>`; }).join('')}</div>
   ${ns >= 4 ? `<h2 class="sec">Sono</h2><div class="card" style="margin-top:0"><p style="margin:0">Despertares por noite: <b>${fx(av(h1))}</b> no começo do mês e <b>${fx(av(h2))}</b> no fim.</p></div>` : ''}
   <div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="ghost" data-act="evcopiar">Copiar resumo do mês</button><button class="ghost" data-act="evimprimir">Imprimir ou salvar em PDF</button></div>`, 'evolucao');
 };
@@ -2070,7 +2096,7 @@ window.addEventListener('hashchange', () => { document.getElementById('sheet')?.
 function findAcao(key, mid, aid) { const pl = S.plans[key]; const m = pl?.metas.find(x => x.id === mid); return { pl, m, a: m?.acoes.find(x => x.id === aid) }; }
 
 const actions = {
-  toggle: el => { const { pl, a } = findAcao(el.dataset.plan, el.dataset.meta, el.dataset.acao); if (!a) return; const d = localDate(); a.feito = a.feito.includes(d) ? a.feito.filter(x => x !== d) : a.feito.concat(d); pl.atualizado = now(); passoDoPlano(child(), el.dataset.meta, pl, a, d); save(); render(); },
+  toggle: el => { const { pl, m, a } = findAcao(el.dataset.plan, el.dataset.meta, el.dataset.acao); if (!a) return; const d = localDate(); a.feito = m.semanal ? (a.feito.length ? [] : [d]) : a.feito.includes(d) ? a.feito.filter(x => x !== d) : a.feito.concat(d); pl.atualizado = now(); passoDoPlano(child(), el.dataset.meta, pl, a, d); save(); render(); },
   stage: el => { viewStage = el.dataset.stage; render(); },
   evmes: el => { evMes = mesMove(evMes || mesAtual(), +el.dataset.n); if (evMes > mesAtual()) evMes = mesAtual(); render(); window.scrollTo(0, 0); },
   evcopiar: async () => { const c = child(), ym = evMes || mesAtual(), tx = relatorioTexto(c, ym, evolucaoDados(c, ym)); try { await navigator.clipboard.writeText(tx); toast('Resumo copiado.'); } catch (e) { if (!downloadText('compasso-relatorio-' + ym + '.txt', tx)) toast('Não foi possível copiar.'); } },
@@ -2259,7 +2285,8 @@ const forms = {
   },
   diarioauto: fd => { const c = child(), t = (fd.get('texto') || '').trim(); if (!c || !t) return; const sel = fd.get('tipo'), tp = sel && sel !== 'auto' && TIPOS[sel] ? sel : tipoAuto(t); S.journal.push({ id: uid(), childId: c.id, tipo: tp, data: fd.get('data') || localDate(), texto: t, por: S.me.id, autor: S.me.nome, ts: now() }); save(); regAberto = false; regTipo = null; regTexto = ''; render(); toast('Salvo no diário como ' + TIPOS[tp].toLowerCase() + '.'); },
   journal: (fd, f) => { const c = child(); S.journal.push({ id: uid(), childId: c.id, tipo: fd.get('tipo') === 'auto' ? tipoAuto(fd.get('texto')) : fd.get('tipo'), data: fd.get('data') || localDate(), texto: fd.get('texto').trim(), por: S.me.id, autor: S.me.nome, ts: now() }); save(); f.reset(); render(); toast('Registrado.'); },
-  reuniao: (fd, f) => { const c = child(); const r = { id: uid(), childId: c.id, data: localDate(), por: S.me.id, autor: S.me.nome, meta: fd.get('meta'), quem: fd.get('quem') }; PRINCIPIOS.forEach(p => r[p.id] = fd.get(p.id)); S.reunioes.push(r); save(); render(); toast('Conversa guardada.'); },
+  reuniao: (fd, f) => { const c = child(); const r = { id: uid(), childId: c.id, data: localDate(), por: S.me.id, autor: S.me.nome, meta: fd.get('meta'), quem: fd.get('quem') }; PRINCIPIOS.forEach(p => r[p.id] = fd.get(p.id)); S.reunioes.push(r); { const pl = currentPlan(c), m = pl.metas.find(x => x.tipo === 'casal'); if (m) m.acoes.forEach(a => { if (!a.feito.length) a.feito = [localDate()]; }); } save(); render(); toast('Conversa guardada. A meta da semana está marcada.'); },
+  graca: (fd, f) => { const c = child(), t = (fd.get('texto') || '').trim(); if (!c || !t) return; S.journal.push({ id: uid(), childId: c.id, tipo: 'fe', data: localDate(), texto: 'Graça: ' + t, por: S.me.id, autor: S.me.nome, ts: now() }); save(); render(); toast('Graça anotada. Deus seja louvado.'); },
   gospnota: (fd, f) => { const c = child(), x = evangelhoDoDia().ev, t = (fd.get('texto') || '').trim(); if (!c || !t) { toast('Escreva ou dite uma frase primeiro.'); return; } S.journal.push({ id: uid(), childId: c.id, tipo: 'fe', data: localDate(), texto: `${x.r}${x.t ? ' · ' + x.t : ''}\n${t}`, por: S.me.id, autor: S.me.nome, ts: now() }); save(); render(); toast('Guardado no diário.'); },
   leitura: fd => { S.leitura = { url: (fd.get('url') || '').trim() }; save(); toast('Endereço salvo.'); },
   equipe: fd => { const c = child(); c.equipe = c.equipe || {}; c.equipe[S.me.id] = { funciona: fd.get('funciona'), desafia: fd.get('desafia'), atualizado: now() }; save(); render(); toast('Salvo.'); },
@@ -2372,7 +2399,7 @@ function posicionarTour() {
 addEventListener('resize', posicionarTour);
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-tour]'); if (!b) return; e.preventDefault(); const a = b.dataset.tour; if (a === 'prox') mostrarTour(tourI + 1); else fecharTour(); });
 document.addEventListener('keydown', e => { if (tourOn && e.key === 'Escape') fecharTour(); });
-Object.assign(actions, { retour: () => iniciarTour(true), ajuda: () => iniciarTourTela(), tema: el => { try { localStorage.setItem('compasso.tema', el.dataset.v); } catch (e) { } aplicaTema(); render(); } });
+Object.assign(actions, { abrirreuniao: () => { openState.reuniao = true; location.hash = 'equipe'; }, retour: () => iniciarTour(true), ajuda: () => iniciarTourTela(), tema: el => { try { localStorage.setItem('compasso.tema', el.dataset.v); } catch (e) { } aplicaTema(); render(); } });
 window.addEventListener('hashchange', () => { if (tourOn && tourTela) fecharTour(false); });
 try { if (localStorage.getItem('compasso.tour') === 'pendente') setTimeout(() => S.me && mostrarTour(0), 900); } catch (e) { }
 
