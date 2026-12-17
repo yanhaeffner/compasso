@@ -1336,6 +1336,22 @@ function palavraErro(tok, hospedado) {
 async function servidorNaInternet(url) {
   try { const j = await (await fetch(url.replace(/\/+$/, '') + '/api/info')).json(); return !!j.codigoDerivado; } catch (e) { return false; }
 }
+/* Palavra da família gerada pelo app: 16 caracteres aleatórios (≈79 bits), sem letras que se confundem. Ex.: k7mq-x3ra-p9tn-w4hd */
+function novaPalavraFamilia() {
+  const A = 'abcdefghjkmnpqrstuvwxyz23456789', out = [];
+  while (out.length < 16) { const b = crypto.getRandomValues(new Uint8Array(32)); for (const x of b) if (x < 248 && out.length < 16) out.push(A[x % 31]); }
+  return out.join('').replace(/(.{4})(?=.)/g, '$1-');
+}
+/* Convite por aproximação: um link com endereço e palavra no fragmento (#), que o navegador nunca envia ao servidor. */
+const b64u = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+function conviteLink() { const c = syncCfg(); if (!c.url || !c.token) return ''; return c.url.replace(/\/+$/, '') + '/#entrar=' + b64u({ u: c.url.replace(/\/+$/, ''), t: c.token }); }
+let conviteRecebido = null;
+(function lerConvite() {
+  const m = /^#entrar=([\w-]+)$/.exec(location.hash || ''); if (!m) return;
+  try { const o = unb64u(m[1]); if (/^https?:\/\//.test(o.u) && typeof o.t === 'string') conviteRecebido = o; } catch (e) { }
+  history.replaceState(null, '', location.pathname + location.search); // tira a palavra da barra de endereço
+})();
 const newPass = () => { const r = crypto.getRandomValues(new Uint32Array(4)); const w = i => PALAVRAS_SENHA[r[i] % PALAVRAS_SENHA.length]; return `${w(0)}-${w(1)}-${w(2)}-${r[3] % 90 + 10}`; };
 
 function buildShare(c) {
@@ -1684,9 +1700,11 @@ routes.boasvindas = () => `<main>
     <label for="bkt">Ou colar o conteúdo da cópia</label><textarea id="bkt" placeholder='{"v":1,"me":{...}}'></textarea>
     <p></p><button class="ghost" data-act="restorepaste">Restaurar cópia colada</button></div></details>
   <details class="fold" ${welcomeSrv.url || welcomeSrv.tutores || welcomeSrv.detected ? 'open' : ''}><summary>🏠 Entrar pelo servidor da família</summary><div class="in">
+    ${welcomeSrv.convite ? '<div class="note ok"><b>Convite recebido.</b> O endereço e a palavra da família já estão preenchidos. Toque em “Buscar no servidor”.</div>' : ''}
     <p class="mute">Se vocês rodam o servidor do Compasso em casa, traga tudo de lá.</p>
     <label for="wu">Endereço do servidor</label><input id="wu" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(welcomeSrv.url || (/^https?:/.test(location.protocol) && welcomeSrv.detected ? location.origin : ''))}">
     <label for="wt">Palavra da família <small class="mute">(mínimo 8 caracteres; 12 se o servidor estiver na internet)</small></label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
+    <div class="row" style="margin-top:6px"><button type="button" class="ghost" data-act="gerarpalavra" data-alvo="wt">Gerar palavra segura (primeira vez da família)</button></div><div id="palavra-nova"></div>
     <p></p><button class="ghost" data-act="welcomesrv">Buscar no servidor</button>
     ${welcomeSrv.tutores ? (welcomeSrv.tutores.length ? `<p style="margin-top:16px"><b>Quem é você?</b></p><div class="row">${welcomeSrv.tutores.map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="ghost" data-act="welcomenew">Sou um novo responsável</button></div>` : '<div class="note">O servidor respondeu, mas ainda não há caminhos com essa palavra da família.</div>') : ''}</div></details>
   <div class="note">Recebeu um arquivo <b>.compasso</b> do outro responsável? Primeiro crie seu perfil em “Estou começando”; depois, em Mais › Compartilhar › Receber, abra o arquivo.</div>`}
@@ -2249,9 +2267,14 @@ routes.compartilhar = () => {
     <form data-form="sync">
       <label for="su">Endereço do servidor</label><input id="su" name="url" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(syncCfg().url)}">
       <label for="st">Palavra da família <small class="mute">(a mesma em todos os aparelhos; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none" value="${esc(syncCfg().token)}">
+      <div class="row" style="margin-top:6px"><button type="button" class="ghost" data-act="gerarpalavra" data-alvo="st">Gerar palavra segura</button></div><div id="palavra-nova"></div>
       <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
       <div class="row"><button type="submit">Salvar e sincronizar</button>${syncCfg().url ? '<button type="button" class="ghost" data-act="syncnow">Sincronizar agora</button>' : ''}</div>
     </form>
+    ${syncCfg().url && syncCfg().token ? `<div class="note ok"><b>Palavra da família</b> (anote num lugar seguro; sem ela ninguém recupera os dados):
+      <code class="big" style="margin-top:8px">${esc(syncCfg().token)}</code>
+      <div class="row" style="margin-top:10px">${navigator.share ? '<button data-act="convidar">Convidar por aproximação</button>' : ''}<button class="${navigator.share ? 'ghost' : ''}" data-act="convitecopiar">Copiar link de convite</button><button class="ghost" data-act="palavracopiar">Copiar palavra</button></div>
+      <p class="mute"><small>O convite abre o compartilhamento do aparelho (AirDrop, Compartilhamento por Proximidade). Quem abrir o link entra na família. Envie só a quem você confia, pessoalmente ou por um canal privado.</small></p></div>` : ''}
     ${syncCfg().ultimo ? `<p class="mute"><small>Última sincronização: ${new Date(syncCfg().ultimo).toLocaleString('pt-BR')}</small></p>` : ''}
     ${syncCfg().erro ? `<div class="note warn">Última tentativa falhou: ${esc(syncCfg().erro)}</div>` : ''}</div>
   <p class="mute"><small>Os dados de ambos se juntam: diário, marcos, avaliações e conversas. Quando os dois editam a mesma coisa, vale a versão mais recente. Compartilhe de novo sempre que quiserem sincronizar.</small></p>`, 'mais');
@@ -2674,6 +2697,19 @@ const actions = {
   sharenative: async () => { try { const f = new File([shareCache.text], shareCache.name, { type: 'application/octet-stream' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Compasso', text: 'Caminho do Compasso. A palavra-passe vai em separado.' }); else toast('Este aparelho não envia arquivos assim. Use "Baixar arquivo".'); } catch (e) { if (e.name !== 'AbortError') toast('Não foi possível abrir o compartilhamento. Use "Baixar arquivo".'); } },
   sharefile: () => { if (!downloadText(shareCache.name, shareCache.text)) toast('Download bloqueado. Use "Copiar código".'); },
   sharecopy: () => copyText(shareCache.text),
+  gerarpalavra: el => {
+    const alvo = document.getElementById(el.dataset.alvo), w = novaPalavraFamilia(); if (!alvo) return;
+    alvo.value = w;
+    const box = document.getElementById('palavra-nova');
+    if (box) box.innerHTML = `<div class="note warn"><b>Anote esta palavra agora:</b><code class="big" style="margin-top:8px">${esc(w)}</code>Sem ela não há como recuperar os dados da família. Depois de salvar, convide o outro responsável por aproximação, em Mais › Compartilhar.</div>`;
+  },
+  palavracopiar: () => copyText(syncCfg().token),
+  convitecopiar: () => copyText(conviteLink()),
+  convidar: async () => {
+    const link = conviteLink(); if (!link) return;
+    try { await navigator.share({ title: 'Convite para a família no Compasso', text: 'Entre na nossa família no Compasso:', url: link }); }
+    catch (e) { if (e.name !== 'AbortError') copyText(link); }
+  },
   receive: async el => {
     const f = $('#sf').files[0]; let text = $('#sc').value.trim(); const pass = $('#sp').value;
     if (f) text = await f.text();
@@ -2801,6 +2837,11 @@ load();
     render();
   } catch (e) { }
 })();
+if (conviteRecebido) {
+  if (!S.me) { welcomeMode = 'jauso'; welcomeSrv.url = conviteRecebido.u; welcomeSrv.token = conviteRecebido.t; welcomeSrv.convite = true; }
+  else if (!S.sync?.token) { Object.assign(syncCfg(), { url: conviteRecebido.u, token: conviteRecebido.t, auto: true }); saveRaw(); setTimeout(() => toast('Convite aceito: este aparelho entrou na família.'), 900); }
+  else setTimeout(() => toast('Este aparelho já usa uma família. Para trocar, mude a palavra em Mais › Compartilhar.'), 900);
+}
 if (S.sync?.url && S.sync?.token) setTimeout(() => syncNow(false), 800);
 setTimeout(buscarEvangelhos, 600);
 if (S.current && !S.children.find(c => c.id === S.current)) S.current = S.children[0]?.id || null;
