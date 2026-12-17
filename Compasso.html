@@ -417,6 +417,22 @@ main{max-width:880px;position:relative;left:112px;padding-bottom:60px}
 .toast{bottom:28px}
 }
 
+/* novo Início */
+.proximo{background:var(--blue);color:var(--blue-ink);border-radius:22px;padding:18px;margin:14px 0}
+.proximo small{color:inherit;opacity:.9;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700}
+.proximo h2{color:inherit;margin:6px 0 14px;font-size:22px;line-height:1.3}
+.proximo .pb{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.proximo button{background:var(--card);color:var(--ink);border-color:var(--card);min-height:46px}
+.proximo button.link{background:none;border:0;color:inherit;text-decoration:underline;padding:0}
+.proximo a{color:inherit}
+.proximo.ok{background:var(--okbg);color:var(--ink)}
+.ring.mini{width:56px;height:56px}.ring.mini::before{inset:6px}.ring.mini b{font-size:14px}
+.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.tile2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.tile2 .te{font-size:22px}.tile2 b{font-size:16px}.tile2 span:last-child{font-size:14px;color:var(--mute)}
+button.bib{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--soft);color:var(--ink);border:0;border-radius:16px;padding:12px 14px;margin:14px 0 0;min-height:0}
+button.bib .e{font-size:28px}button.bib small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+
 </style>
 </head>
 <body>
@@ -1840,9 +1856,9 @@ function gospelStreak() {
   return n;
 }
 function litBadge(L) { const [nm, cor] = COR_LIT[L.cor] || COR_LIT.verde; return `<span class="lcor" style="background:${cor}" title="Cor litúrgica: ${nm}"></span>`; }
-function gospelCard() {
+function gospelCard(forcarAberto) {
   const hoje = localDate(), { L, ev: e, real, festa } = evangelhoDoDia(), reg = (S.evangelho || {})[hoje] || {}, url = leituraUrl(), seq = gospelStreak(), c = child();
-  const k = 'gosp', open = openState[k] ?? false;
+  const k = 'gosp', open = forcarAberto || (openState[k] ?? false);
   const chk = (key, txt) => `<label class="check ${reg[key] ? 'done' : ''}"><input type="checkbox" data-act="gosp" data-k="${key}" ${reg[key] ? 'checked' : ''}><span><span class="t">${txt}</span></span></label>`;
   return `<details class="fold meta" data-k="${k}" ${open ? 'open' : ''}><summary><span>📜 Evangelho e virtude de hoje</span><span class="pill ${reg.lido && reg.virt ? 'ok' : ''}">${esc(e.v)}</span></summary><div class="in">
     <p class="mute" style="font-size:15px;margin:0 0 6px">${litBadge(L)}${esc(L.nome)}${L.tempo && !L.nome.includes(L.tempo) ? ' · ' + esc(L.tempo) : ''}</p>
@@ -1935,6 +1951,7 @@ function sheetHtml() {
   return `<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Quem estamos acompanhando"><div class="sheet-bg" data-act="sheetclose"></div><div class="panel">
     <div class="grab" aria-hidden="true"></div>
     ${c ? `<h2>Registrar</h2><div class="rtiles">${REG_TIPOS.map(([k, e, t]) => `<button type="button" class="rt" data-act="fabreg" data-t="${k}"><span>${e}</span><b>${t}</b></button>`).join('')}</div>` : ''}
+    <button type="button" class="bib" data-act="abrirbib"><span class="e" aria-hidden="true">📚</span><span><b>Biblioteca</b><small>${c ? `O que é normal aos ${esc(ageLabel(c))}? Marcos, trilhas e fundamentos` : 'Marcos, trilhas e fundamentos'}</small></span></button>
     <h2 style="margin-top:18px">Quem estamos acompanhando?</h2>
     <h3 class="sec2">Crianças</h3>
     <div class="pfs">${S.children.map(k => tile(`data-act="pickchild" data-id="${esc(k.id)}"`, corDe(k), inicial(k.nome), k.nome, k.nascimento ? ageLabel(k) : '', c && k.id === c.id)).join('')}${tile('data-act="pickadd"', 'var(--soft)', '+', 'Adicionar', 'nova criança', false).replace('class="pf "', 'class="pf add"')}</div>
@@ -2019,6 +2036,35 @@ routes.inicio = () => {
     <a class="btn big" href="#crianca">Cadastrar meu filho ou filha</a>
     <p style="text-align:center"><a href="#familia">Ou entrar numa família que já existe</a></p>
     ${!S.me.temp ? `<div class="card"><h3>Enquanto isso, conheça seu temperamento</h3><p class="mute">Leva 2 minutos e deixa as orientações mais pessoais.</p><a class="btn ghost" href="#temp-eu">Fazer o questionário</a></div>` : ''}`, 'inicio');
+  const D = inicioDados(c), { st, ct, pl, total, today, feitosHoje, pct, dias, nDias, ordenadas, quick } = D;
+  const pendentes = []; for (const m of ordenadas) for (const a of m.acoes) if (!(ehUnica(m, a) ? a.feito.length : a.feito.includes(today))) pendentes.push({ m, a });
+  const prox = pendentes[0], depois = pendentes.slice(1, 4);
+  const { ev: egl } = evangelhoDoDia(), regHoje = (S.evangelho || {})[today] || {};
+  const sem = pl.metas.filter(m => m.semanal), semTot = sem.reduce((a, m) => a + m.acoes.length, 0), semFeitas = sem.reduce((a, m) => a + m.acoes.filter(x => x.feito.length).length, 0);
+  const hero = prox ? `<div class="proximo"><small>Próximo passo · ${esc(prox.m.titulo)}</small><h2>${esc(prox.a.t)}</h2><div class="pb"><button type="button" data-act="toggle" data-plan="${esc(pl.key)}" data-meta="${prox.m.id}" data-acao="${prox.a.id}">✓ Feito</button>${guiaDe(prox.m) ? `<button type="button" class="link" data-act="comofazer" data-meta="${prox.m.id}">Como fazer</button>` : ''}</div></div>`
+    : `<div class="proximo ok"><small>Dia cumprido</small><h2>Que alegria! Descansem: vocês estão no caminho.</h2><div class="pb"><a href="#semana">Ver esta semana ›</a></div></div>`;
+  return layout(`
+    <p class="greet">${greeting()}, ${esc(S.me.nome)}</p>
+    <div class="card hoje"><div class="row" style="gap:14px"><span class="avatar big" style="background:${corDe(c)}">${esc(inicial(c.nome))}</span><div style="flex:1;min-width:0"><b style="font-size:20px;font-family:Literata,Georgia,serif">${esc(c.nome)}</b><br><small class="mute">${esc(ageLabel(c))} · ${esc(st.curto)}${ct ? ' · ' + esc(tempName(ct)) : ''}</small></div>
+      <div class="ring mini" style="--p:${pct}" role="img" aria-label="${feitosHoje} de ${total} ações de hoje"><b>${feitosHoje}/${total}</b></div></div>
+      <div class="days" aria-label="${nDias} dia${nDias === 1 ? '' : 's'} com ação nesta semana">${dias.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}</i>`).join('')}</div>
+      ${cuidadosDe(c, 'cuidado').length ? `<p class="mute" style="margin:8px 0 0;font-size:15px"><a href="#equipe" style="color:inherit">⚠️ ${cuidadosDe(c, 'cuidado').length} ${cuidadosDe(c, 'cuidado').length === 1 ? 'cuidado especial' : 'cuidados especiais'}</a></p>` : ''}</div>
+    ${quick}
+    ${hero}
+    ${depois.length ? `<h2 class="sec">Depois, hoje · ${pendentes.length - 1}</h2><div class="card lst" style="margin-top:0;padding:4px 14px">${depois.map(x => checkItem(pl, x.m, x.a)).join('')}${pendentes.length > 4 ? `<p style="margin:8px 0;text-align:center"><a href="#plano">Ver as ${pendentes.length} ações de hoje ›</a></p>` : ''}</div>` : ''}
+    <div class="tiles2"><a class="tile2" href="#evangelho"><span class="te">📜</span><b>Evangelho de hoje</b><span>${esc(egl.v)}${regHoje.lido ? ' ✓' : ''} ›</span></a><a class="tile2" href="#semana"><span class="te">🗓️</span><b>Esta semana</b><span>${semTot ? `${semFeitas}/${semTot} · ` : ''}${D.pend.length ? `${D.pend.length} ${D.pend.length === 1 ? 'sugestão' : 'sugestões'}` : 'tempo a sós e mais'} ›</span></a></div>`, 'inicio');
+};
+routes.evangelho = () => layout(`<p><a href="#inicio">‹ Início</a></p><h1>Evangelho de hoje</h1>${gospelCard(true)}`, 'inicio');
+routes.semana = () => {
+  const c = child(); if (!c) return routes.inicio();
+  const { pl, projCard, quick, pend } = inicioDados(c), sem = pl.metas.filter(m => m.semanal);
+  return layout(`<p><a href="#inicio">‹ Início</a></p><h1>Esta semana</h1>
+    ${sem.length ? sem.map(m => metaFold(pl, m, true)).join('') : ''}
+    ${projCard}${quick}
+    ${pend.length ? `<h2 class="sec">Quando puderem</h2><div class="list-rows">${pend.map(([h, t, d]) => rowLink(h, '✨', t, d)).join('')}</div>` : ''}
+    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana completo</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a></p>`, 'inicio');
+};
+function inicioDados(c) {
   const st = stageOf(c), ct = childTemp(c), pl = currentPlan(c);
   const diarias = pl.metas.filter(m => !m.semanal), total = diarias.reduce((a, m) => a + m.acoes.length, 0);
   const today = localDate();
@@ -2060,25 +2106,8 @@ routes.inicio = () => {
   const quick = (ativoSono || prepSono) && !logHoje ? noiteCard(c) : '';
   const slim = pend.length ? `<div class="list-rows slim">${rowLink(pend[0][0], '✨', pend[0][1], pend[0][2])}</div>` : '';
   const maisN = Math.max(0, pend.length - 1) + (resto.length ? 1 : 0);
-  return layout(`
-    <p class="greet">${greeting()}, ${esc(S.me.nome)}</p>
-        <div class="card hoje"><div class="row" style="gap:14px"><span class="avatar big" style="background:${corDe(c)}">${esc(inicial(c.nome))}</span><div style="flex:1;min-width:0"><b style="font-size:20px;font-family:Literata,Georgia,serif">${esc(c.nome)}</b><br><small class="mute">${esc(ageLabel(c))} · ${esc(st.curto)}${ct ? ' · ' + esc(tempName(ct)) : ''}</small></div>
-      <div class="ring" style="--p:${pct}" role="img" aria-label="${feitosHoje} de ${total} ações de hoje"><b>${feitosHoje}/${total}</b></div></div>
-      <p class="mute" style="margin:6px 0 0;font-size:14px">${feitosHoje} de ${total} ações de hoje</p>
-      <div class="days" aria-label="${nDias} dia${nDias === 1 ? '' : 's'} com ação nesta semana">${dias.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}</i>`).join('')}</div>
-      ${cuidadosDe(c, 'cuidado').length ? `<p class="mute" style="margin:8px 0 0;font-size:15px"><a href="#equipe" style="color:inherit">⚠️ ${cuidadosDe(c, 'cuidado').length} ${cuidadosDe(c, 'cuidado').length === 1 ? 'cuidado especial' : 'cuidados especiais'}</a></p>` : ''}</div>
-    ${gospelCard()}
-    <h2 class="sec">Para hoje</h2>
-    ${prim.map((m, i) => metaFold(pl, m, i === firstOpen)).join('')}
-    ${pl.metas.some(m => m.semanal) ? `<h2 class="sec">Esta semana</h2>${pl.metas.filter(m => m.semanal).map(m => metaFold(pl, m, false)).join('')}` : ''}
-    ${projCard}${quick}${slim}
-    ${maisN ? `<details class="fold" data-k="inicio-mais" ${openState['inicio-mais'] ? 'open' : ''}><summary>Mais <span class="pill">${maisN}</span></summary><div class="in">
-      ${resto.length ? `<p class="mute" style="margin:0 0 8px;font-size:15px">Mais da semana · ${nResto} ${nResto === 1 ? 'ação' : 'ações'}</p>${resto.map(m => metaFold(pl, m, false)).join('')}` : ''}
-      ${pend.length > 1 ? `<div class="list-rows" style="margin-top:10px">${pend.slice(1).map(([h, t, d]) => rowLink(h, '✨', t, d)).join('')}</div>` : ''}
-    </div></details>` : ''}
-    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a></p>
-    <h2 class="sec">Biblioteca</h2><div class="list-rows">${rowLink('#trilhas', '📚', 'Biblioteca', `O que é normal aos ${esc(ageLabel(c))}? Marcos, trilhas e fundamentos`)}</div>`, 'inicio');
-};
+  return { st, ct, pl, diarias, total, today, feitosHoje, pct, dias, nDias, pend, ordenadas, projCard, quick, others };
+}
 const openState = {};
 function guiaDe(m) {
   if (m.tipo === 'sono' && m.titulo.startsWith('Preparação')) { const c = child(), pr = c && sonoPreparo(c); if (pr) return { pr: 'unidade', passos: [SONO_METODOS[c.sono.metodo].resumo, ...pr.a], porque: 'chegar à data escolhida com a base pronta torna o método bem mais leve para todos.' }; }
@@ -3552,7 +3581,7 @@ const TOUR_PASSOS = [
 ];
 let tourI = 0, tourOn = false, tourTela = false, tourPassos = TOUR_PASSOS;
 const TOURS = {
-  inicio: [{ t: 'Início: o dia de hoje', x: 'Aqui fica só o que importa hoje. Comece pelo que está no topo e vá descendo, sem pressa.' }, { el: '.card.hoje', t: 'Hoje', x: 'O anel mostra quanto do dia já foi feito. Toque em cada ação para marcar.' }, { el: 'nav.bottom .fab', t: 'Registrar', x: 'O botão do meio abre os registros rápidos: birra, refeição, soneca, noite e diário. Funciona em qualquer tela.' }, { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'Para ver o todo: a árvore da educação e os projetos desta fase.' }],
+  inicio: [{ t: 'Início: o dia de hoje', x: 'Aqui fica só o que importa hoje. Comece pelo que está no topo e vá descendo, sem pressa.' }, { el: '.card.hoje', t: 'Hoje', x: 'O anel mostra quanto do dia já foi feito.' }, { el: '.proximo', t: 'Próximo passo', x: 'Uma ação de cada vez. Toque em Feito quando fizer; a próxima aparece no lugar.' }, { el: 'nav.bottom .fab', t: 'Registrar', x: 'O botão do meio abre os registros rápidos: birra, refeição, soneca, noite e diário. Funciona em qualquer tela.' }, { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'Para ver o todo: a árvore da educação e os projetos desta fase.' }],
   caminho: [{ t: 'O caminho em árvore', x: 'A Fé é a raiz, o Vínculo é o tronco, e Corpo e ritmo e Caráter são os galhos. Os frutos são o que já foi conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Troque aqui entre a árvore e a lista dos projetos, como preferir.' }, { el: '.treec', t: 'Toque num projeto', x: 'Cada ponto é um projeto desta fase. Toque para abrir, escolher a data de início e acompanhar os passos.' }],
   'caminho-lista': [{ t: 'O caminho em lista', x: 'Os projetos de cada pilar, com o estado de cada um: sugerido, planejado, em andamento ou conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Volte à árvore quando quiser ver o todo.' }, { el: '.list-rows.slim', t: 'Evolução', x: 'O relatório do mês: o que foi feito, o que melhorou e onde ter atenção.' }],
   plano: [{ t: 'Plano da semana', x: 'Poucas ações por semana, feitas para o temperamento de vocês e o da criança.' }, { el: 'main .card', t: 'Metas', x: 'Cada meta tem ações pequenas. Marque o dia em que fez cada uma.' }, { el: 'main details.fold', t: 'No fim da semana', x: 'Avalie como foi. O plano da próxima semana se ajusta ao que funcionou.' }],
@@ -3603,7 +3632,7 @@ function posicionarTour() {
 addEventListener('resize', posicionarTour);
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-tour]'); if (!b) return; e.preventDefault(); const a = b.dataset.tour; if (a === 'prox') mostrarTour(tourI + 1); else fecharTour(); });
 document.addEventListener('keydown', e => { if (tourOn && e.key === 'Escape') fecharTour(); });
-Object.assign(actions, { abrirreuniao: () => { openState.reuniao = true; location.hash = 'equipe'; }, retour: () => iniciarTour(true), ajuda: () => iniciarTourTela(), tema: el => { try { localStorage.setItem('compasso.tema', el.dataset.v); } catch (e) { } aplicaTema(); render(); } });
+Object.assign(actions, { comofazer: el => { const c = child(), m = c && currentPlan(c).metas.find(x => x.id === el.dataset.meta); if (!m) return; document.getElementById('sheet')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Como fazer"><div class="sheet-bg" data-act="sheetclose"></div><div class="panel"><div class="grab" aria-hidden="true"></div><h2>${esc(m.titulo)}</h2>${howTo(m).replace('<details class="how"', '<details class="how" open')}<p style="text-align:center;margin:14px 0 0"><button class="link" data-act="sheetclose">Fechar</button></p></div></div>`); }, abrirbib: () => { closeSheet(); location.hash = 'trilhas'; }, abrirreuniao: () => { openState.reuniao = true; location.hash = 'equipe'; }, retour: () => iniciarTour(true), ajuda: () => iniciarTourTela(), tema: el => { try { localStorage.setItem('compasso.tema', el.dataset.v); } catch (e) { } aplicaTema(); render(); } });
 window.addEventListener('hashchange', () => { if (tourOn && tourTela) fecharTour(false); });
 try { if (localStorage.getItem('compasso.tour') === 'pendente') setTimeout(() => S.me && mostrarTour(0), 900); } catch (e) { }
 
