@@ -370,8 +370,18 @@ header.top .hbtn.ajuda{margin-left:auto;margin-right:8px;font:700 19px Literata,
 .sheet .rtiles{margin-top:10px}
 #sheet .rtiles{grid-template-columns:repeat(3,1fr);gap:8px}#sheet .rt{padding:10px 4px}#sheet .rt span{font-size:24px}#sheet .rt b{font-size:14px}
 
-.intro-art svg{width:100%;height:auto;display:block;border-radius:22px;margin:0 0 14px}
+.intro{padding:12px 12px 16px}
+.intro-wrap{position:relative}
+.intro-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;outline:none}
+.intro-track::-webkit-scrollbar{display:none}
+.intro-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 4px;box-sizing:border-box}
+.intro-art svg{width:100%;height:auto;display:block;border-radius:22px;margin:0 0 14px;box-shadow:0 6px 20px rgba(40,50,80,.15)}
 .intro h2{margin:6px 0 8px}.intro p{margin:0 0 12px;font-size:17px;line-height:1.5}
-.intro-dots{display:flex;gap:7px;justify-content:center;margin:6px 0 14px}.intro-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.intro-dots i.on{background:var(--gold);width:22px;border-radius:6px}
+.intro-dots{display:flex;gap:7px;justify-content:center;margin:6px 0 14px}.intro-dots button{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:var(--line);min-height:0}.intro-dots button.on{background:var(--gold);width:24px;border-radius:6px}
+.intro-arrow{display:none;position:absolute;top:34%;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:var(--blue);font-size:30px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;padding:0 0 4px}
+.intro-arrow.l{left:10px}.intro-arrow.r{right:10px}
+@media (hover:hover) and (pointer:fine){.intro-arrow{display:block}.intro.ini .intro-arrow.l,.intro.fim .intro-arrow.r{display:none}}
+.intro:not(.fim) .intro-cta{display:none}.intro.fim .intro-skip{display:none}
+.intro:not(.fim):not(.ini) .intro-skip,.intro.ini .intro-skip{display:block}
 .intro-btns{display:grid;gap:10px}
 .intro-top{display:flex;align-items:center;gap:10px;margin:6px 4px 14px;font-family:Literata,Georgia,serif;font-size:22px;color:var(--blue)}
