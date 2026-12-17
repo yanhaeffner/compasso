@@ -765,7 +765,7 @@ routes.boasvindas = () => emConvite() ? convitePagina() : (welcomeMode === 'novo
   <form data-form="me">
     <label for="nome">Como podemos chamar você?</label><input id="nome" name="nome" required autocomplete="given-name" placeholder="Seu nome" value="${esc(welcomeSrv.nome || '')}">
     <label>Você é</label>
-    <div class="chips">${['Mãe', 'Pai', 'Avó ou avô', 'Outro responsável'].map((p, i) => `<label class="chip"><input type="radio" name="papel" value="${p}" ${i === 0 ? 'checked' : ''}><span>${p}</span></label>`).join('')}</div>
+    <div class="chips">${['Mãe', 'Pai', 'Avó ou avô', 'Outro responsável'].map((p, i) => `<label class="chip"><input type="radio" name="papel" value="${p}" ${i === 0 ? 'required' : ''}><span>${p}</span></label>`).join('')}</div>
     ${S.sync?.token ? '<div class="note ok">Você vai entrar na família que o convidou.</div>' : `<label>Onde guardar a família?</label>
     <div class="chips"><label class="chip"><input type="radio" name="onde" value="local" checked><span>Só neste aparelho</span></label><label class="chip"><input type="radio" name="onde" value="servidor"><span>No servidor Compasso (sincroniza com o outro responsável)</span></label></div>
     <details class="fold" style="margin-top:8px"><summary>Modo avançado</summary><div class="in"><label for="wsrv">Endereço de outro servidor <small class="mute">(deixe em branco para usar o servidor do Compasso)</small></label><input id="wsrv" name="srv" inputmode="url" placeholder="https://meu-servidor.exemplo"></div></details>`}
@@ -916,7 +916,7 @@ routes.crianca = (arg) => {
       <label>Cor de ${novo ? 'identificação' : esc(c.nome)}</label><p class="hint">O Compasso usa esta cor em todas as telas, para você ver de relance com quem está trabalhando.</p>
       <div class="chips">${Object.entries(PALETAS).map(([k, p]) => `<label class="chip"><input type="radio" name="cor" value="${k}" ${(c.cor || 'azul') === k ? 'checked' : ''}><span><i style="width:14px;height:14px;border-radius:50%;background:${p.l};display:inline-block"></i>${p.nome}</span></label>`).join('')}</div></div>
     <div class="card"><h3>2. O que está pesando agora?</h3>
-      <p class="hint">Marque até onde quiser. O plano semanal começa pelo primeiro marcado.</p>
+      <p class="hint">Marque o que mais pesa agora (de 1 a 3 é o ideal). O plano semanal começa pelo primeiro marcado na lista.</p>
       <div class="chips">${DESAFIOS.map(d => `<label class="chip"><input type="checkbox" name="desafios" value="${d.id}" ${c.desafios?.includes(d.id) ? 'checked' : ''}><span>${esc(d.nome)}</span></label>`).join('')}</div></div>
     <details class="fold" ${temRetrato && !novo ? 'open' : ''}><summary>3. Retrato do seu filho <small class="mute">· opcional</small></summary><div class="in">
       
@@ -1065,12 +1065,12 @@ routes.diario = () => {
   const items = S.journal.filter(j => j.childId === c.id && (!diarioFiltro || j.tipo === diarioFiltro)).sort((a, b) => (b.data + b.ts).localeCompare(a.data + a.ts));
   return layout(`<h1>Diário de ${esc(c.nome)}</h1>
   <form data-form="journal" class="card">
-    <div class="row"><select name="tipo" aria-label="Tipo" style="flex:1"><option value="auto">Tipo automático</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" aria-label="Data" style="flex:1"></div>
+    <div class="row"><select name="tipo" aria-label="Tipo" style="flex:1"><option value="auto">Automático</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" aria-label="Data" style="flex:1"></div>
     <label for="jt">O que você observou?</label><textarea id="jt" name="texto" required placeholder="Ex.: Dormiu às 19h40 sem chorar. Pela primeira vez guardou os sapatos sozinho."></textarea>
     <p></p><button type="submit">Registrar</button></form>
   ${padroesBloco(c)}
   <div class="tabs"><button class="${!diarioFiltro ? 'on' : ''}" data-act="filtro" data-v="">Tudo</button>${Object.entries(TIPOS).map(([k, v]) => `<button class="${diarioFiltro === k ? 'on' : ''}" data-act="filtro" data-v="${k}">${v}</button>`).join('')}</div>
-  <div class="card">${items.length ? items.map(j => `<div class="entry"><small class="mute">${fmtDate(j.data)} · ${esc(TIPOS[j.tipo] || j.tipo)} · ${esc(j.autor || '')}</small><p style="margin:4px 0;white-space:pre-wrap">${esc(j.texto)}</p>${j.por === S.me.id ? `<button class="ghost" style="min-height:32px;padding:2px 10px;font-size:13px" data-act="deljournal" data-id="${esc(j.id)}">Apagar</button>` : ''}</div>`).join('') : ''}</div>`, 'diario');
+  <div class="card">${items.length ? items.map(j => `<div class="entry"><small class="mute">${fmtDate(j.data)} · ${esc(TIPOS[j.tipo] || j.tipo)} · ${esc(j.autor || '')}</small><p style="margin:4px 0;white-space:pre-wrap">${esc(j.texto)}</p>${j.por === S.me.id ? `<button class="ghost" style="min-height:32px;padding:2px 10px;font-size:13px" data-act="deljournal" data-id="${esc(j.id)}">Apagar</button>` : ''}</div>`).join('') : '<p class="mute" style="margin:0">Ainda não há anotações. Escreva a primeira acima: uma frase já basta.</p>'}</div>`, 'diario');
 };
 
 /* --- Conversa semanal do casal --- */
@@ -1872,9 +1872,10 @@ const horaAgora = () => { const d = new Date(); return String(d.getHours()).padS
 const bloco = h => { const n = +h.slice(0, 2); return n >= 5 && n < 11 ? 'Manhã (5h às 11h)' : n >= 11 && n < 16 ? 'Meio do dia (11h às 16h)' : n >= 16 && n < 19 ? 'Fim de tarde (16h às 19h)' : 'Noite (19h às 5h)'; };
 const BLOCOS = ['Manhã (5h às 11h)', 'Meio do dia (11h às 16h)', 'Fim de tarde (16h às 19h)', 'Noite (19h às 5h)'];
 function regResumo(x) {
-  if (x.tipo === 'birra') return `🌧️ Birra · ${DUR[x.dur] || ''}${x.gat?.length ? ' · ' + x.gat.map(g => GATILHOS[g]).join(', ') : ''}`;
-  if (x.tipo === 'refeicao') return `🍽️ ${REFS[x.ref] || 'Refeição'} · ${COMO_REF[x.como] || ''}`;
-  return `😴 ${COMO_SON[x.como] || 'Soneca'}`;
+  const n = x.nota ? ' · ' + x.nota : '';
+  if (x.tipo === 'birra') return `🌧️ Birra · ${DUR[x.dur] || ''}${x.gat?.length ? ' · ' + x.gat.map(g => GATILHOS[g]).join(', ') : ''}${n}`;
+  if (x.tipo === 'refeicao') return `🍽️ ${REFS[x.ref] || 'Refeição'} · ${COMO_REF[x.como] || ''}${n}`;
+  return `😴 ${COMO_SON[x.como] || 'Soneca'}${n}`;
 }
 function regSheet(c) {
   const T = regTipo, rec = (c.registros || []).filter(x => !x.del).sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 4);
@@ -1885,12 +1886,14 @@ function regSheet(c) {
   let corpo = '';
   if (!T) corpo = `<div class="rtiles">${REG_TIPOS.map(([k, e, t]) => `<button type="button" class="rt" data-act="regtipo" data-t="${k}"><span>${e}</span><b>${t}</b></button>`).join('')}</div>`;
   else if (T === 'noite') corpo = noiteCard(c);
-  else if (T === 'diario') { const tp = tipoAuto(regTexto); corpo = `<form data-form="diarioauto"><div class="row"><select name="tipo" aria-label="Tipo" style="flex:1"><option value="auto">Tipo automático</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" max="${localDate()}" aria-label="Data" style="flex:1"></div><label for="rdt">O que aconteceu com ${esc(c.nome)}?</label><textarea id="rdt" name="texto" required rows="4" placeholder="Ex.: Pela primeira vez guardou os sapatos sozinho.">${esc(regTexto)}</textarea>
+  else if (T === 'diario') { const tp = tipoAuto(regTexto); corpo = `<form data-form="diarioauto"><div class="row"><select name="tipo" aria-label="Tipo" style="flex:1"><option value="auto">Automático</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input type="date" name="data" value="${localDate()}" max="${localDate()}" aria-label="Data" style="flex:1"></div><label for="rdt">O que aconteceu com ${esc(c.nome)}?</label><textarea id="rdt" name="texto" required rows="4" placeholder="Ex.: Pela primeira vez guardou os sapatos sozinho.">${esc(regTexto)}</textarea>
     <p class="mute" style="margin:8px 0 0">Tipo: <b id="rdtipo">${esc(TIPOS[tp])}</b> <small>(se estiver em automático)</small></p>
     <p style="margin:12px 0 0"><button type="submit" class="big">Salvar no diário</button></p></form>`; }
   else corpo = (T === 'birra' ? grp('Quanto durou?', 'dur', DUR) + grp('O que parece ter causado?', 'gat', GATILHOS, true) + grp('O que ajudou?', 'aju', AJUDAS, true)
     : T === 'refeicao' ? grp('Qual refeição?', 'ref', REFS) + grp('Como foi?', 'como', COMO_REF) : grp('Como foi a soneca?', 'como', COMO_SON))
-    + (T !== 'noite' ? `<p style="margin:16px 0 0"><button class="big" data-act="regsalvar" ${ok ? '' : 'disabled'}>Salvar registro</button></p>` : '');
+    + `<div class="row" style="margin:14px 0 0;gap:10px"><div style="flex:1"><label for="rdata" style="margin:0">Quando?</label><input type="date" id="rdata" value="${localDate()}" max="${localDate()}"></div><div style="flex:1"><label for="rhora" style="margin:0">Hora</label><input type="time" id="rhora" value="${horaAgora()}"></div></div>
+      <label for="rnota">${T === 'refeicao' ? 'O que comeu? (opcional)' : 'Uma observação (opcional)'}</label><input id="rnota" maxlength="140" autocomplete="off">
+      <p style="margin:16px 0 0"><button class="big" data-act="regsalvar" ${ok ? '' : 'disabled'}>Salvar registro</button></p>${ok ? '' : `<p class="mute" style="margin:6px 0 0;text-align:center"><small>${T === 'birra' ? 'Escolha quanto durou' : T === 'refeicao' ? 'Escolha a refeição e como foi' : 'Escolha como foi'} para salvar.</small></p>`}`;
   return `<div class="sheet still" id="rsheet" role="dialog" aria-modal="true" aria-label="Registro rápido"><div class="sheet-bg" data-act="regfechar"></div><div class="panel"><div class="grab" aria-hidden="true"></div>
     <div class="row sb"><h2>${T ? REG_TIPOS.find(x => x[0] === T)[1] + ' ' + REG_TIPOS.find(x => x[0] === T)[2] : 'Registro rápido'}</h2><button class="link" data-act="regfechar">Fechar</button></div>
     <p class="mute" style="margin:0 0 6px">${T ? `<button class="link" data-act="regtipo" data-t="">‹ Outro tipo</button>` : `Em poucos toques. Com o tempo, o Compasso mostra padrões de ${esc(c.nome)}.`}</p>
@@ -2077,7 +2080,7 @@ const actions = {
   regfechar: () => { regAberto = false; regTipo = null; regSel = {}; regTexto = ''; render(); },
   regtipo: el => { regTipo = el.dataset.t || null; regSel = regTipo === 'refeicao' ? { ref: refPorHora() } : {}; render(); },
   regopt: el => { const k = el.dataset.k, v = el.dataset.v; if (el.dataset.m === '1') { const a = regSel[k] || []; regSel[k] = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; } else regSel[k] = regSel[k] === v ? null : v; const sc = document.querySelector('#rsheet .panel')?.scrollTop; render(); const n = document.querySelector('#rsheet .panel'); if (n && sc) n.scrollTop = sc; },
-  regsalvar: () => { const c = child(); if (!regTipo) return; const o = { id: uid(), tipo: regTipo, data: localDate(), hora: horaAgora(), por: S.me.id, ts: now(), ...regSel }; (c.registros = c.registros || []).push(o); c.atualizado = now(); save(); const n = padroes(c).cards.length; regAberto = false; regTipo = null; regSel = {}; render(); toast(n ? 'Registrado. Veja os padrões em Evolução.' : 'Registrado.'); },
+  regsalvar: () => { const c = child(); if (!regTipo) return; const dd = document.getElementById('rdata')?.value || localDate(), hh = document.getElementById('rhora')?.value || horaAgora(), nota = (document.getElementById('rnota')?.value || '').trim(), o = { id: uid(), tipo: regTipo, data: dd > localDate() ? localDate() : dd, hora: hh, por: S.me.id, ts: now(), ...regSel, ...(nota ? { nota } : {}) }; (c.registros = c.registros || []).push(o); c.atualizado = now(); save(); const n = padroes(c).cards.length; regAberto = false; regTipo = null; regSel = {}; render(); toast(n ? 'Registrado. Veja os padrões em Evolução.' : 'Registrado.'); },
   regdel: el => { const c = child(), x = (c.registros || []).find(y => y.id === el.dataset.id); if (x) { x.del = true; x.ts = now(); c.atualizado = now(); save(); render(); } },
   sqstart: () => { const c = child(); if (c.nascimento && ageMonths(c.nascimento) < 4) { c.sono = { metodo: 'ritmo', resp: {}, ativo: true, inicio: localDate(), atualizado: now(), por: S.me.id }; c.atualizado = now(); save(); refazPlano(c); render(); toast('Rotina e ritmo começam hoje.'); return; } sq = { i: 0, a: {} }; render(); window.scrollTo(0, 0); },
   sqcancel: () => { sq = null; render(); },

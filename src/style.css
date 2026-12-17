@@ -293,7 +293,7 @@ button.fab .badge{position:absolute;right:-6px;bottom:-4px;min-width:26px;height
 .tree .tn.ta{fill:var(--blue);stroke:var(--blue)}.tree .tn.tc{fill:var(--gold);stroke:var(--gold)}
 .tree .tn.tp{fill:var(--card);stroke:var(--gold);stroke-dasharray:4 3}.tree .tn.ts{fill:var(--card);stroke:var(--line)}
 .tree .te{font-size:12px;pointer-events:none;fill:#fff}.tree .tn.tp+.te,.tree .tn.ts+.te{fill:var(--ink)}
-.tree .tl{font-size:10.5px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}
+.tree .tl{font-size:12.5px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}
 .tree .fr{fill:var(--gold);stroke:var(--card);stroke-width:1.5}.tree .fr0{fill:none;stroke:var(--line);stroke-dasharray:3 3;stroke-width:2}
 .tree .fl{font-size:10px;font-weight:700;fill:#fff;pointer-events:none}
 .tree .tp0,.tree .tp1{font-size:9.5px;letter-spacing:.12em;font-weight:700;fill:var(--mute)}
@@ -386,3 +386,5 @@ header.top .hbtn.ajuda{margin-left:auto;margin-right:8px;font:700 19px Literata,
 .intro:not(.fim):not(.ini) .intro-skip,.intro.ini .intro-skip{display:block}
 .intro-btns{display:grid;gap:10px}
 .intro-top{display:flex;align-items:center;gap:10px;margin:6px 4px 14px;font-family:Literata,Georgia,serif;font-size:22px;color:var(--blue)}
+
+.chk input[type=checkbox],.chip input[type=radio]{border-color:light-dark(#b9b2a0,#7d8fae)}
