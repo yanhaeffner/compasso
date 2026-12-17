@@ -271,6 +271,9 @@ const ENCARGOS = {
   t1: ['Jogar a fralda no lixo', 'Guardar os sapatos no lugar', 'Levar o próprio prato à pia (com ajuda)', 'Guardar os brinquedos na caixa'],
   t2: ['Pôr os guardanapos na mesa', 'Colocar a roupa suja no cesto', 'Regar uma planta', 'Ajudar a guardar as compras leves', 'Escolher entre duas roupas e vestir-se com ajuda'],
   p1: ['Pôr a mesa (talheres e copos de plástico)', 'Arrumar a cama com ajuda', 'Alimentar o animal de estimação', 'Separar meias na roupa lavada', 'Guardar os brinquedos sozinho'],
+  t1c: ['Jogar o lixinho no cesto', 'Levar o próprio copo até a pia (com ajuda)', 'Guardar os sapatos no lugar', 'Ajudar a guardar os brinquedos antes do jantar'],
+  t2b: ['Colocar os talheres na mesa (de plástico)', 'Levar a roupa suja ao cesto', 'Ajudar a regar uma planta', 'Guardar os brinquedos em uma caixa com figura'],
+  p3: ['Pôr e tirar a mesa', 'Arrumar a cama sozinho(a)', 'Preparar a roupa do dia seguinte', 'Ajudar em uma receita simples', 'Cuidar do cantinho de oração', 'Ajudar o irmão menor', 'Regar as plantas e alimentar o animal'],
   p2: ['Pôr e tirar a mesa', 'Arrumar a cama', 'Preparar a roupa do dia seguinte', 'Ajudar no preparo de uma receita simples', 'Cuidar de uma planta ou do cantinho de oração', 'Ajudar o irmão menor']
 };
 
@@ -364,6 +367,48 @@ const DESAFIOS = [
     peq: ['Sinal da cruz na testa do filho todas as noites', 'Rezar em voz alta perto da criança uma vez por dia'],
     gde: ['Oração antes das refeições, todos os dias', 'Oração curta da noite com a criança', 'Ler uma história da Bíblia infantil nesta semana', 'Levar a criança à Missa no domingo'] } }
 ];
+
+/* Ações extras por desafio e faixa (peq = até 3 anos, gde = 3 anos em diante). O Compasso sorteia entre elas, por família e por semana,
+   além das ações base, das dicas do temperamento e dos padrões registrados. */
+const EXTRAS_DESAFIO = {
+  sono: {
+    peq: ['Escurecer e silenciar o quarto 20 minutos antes da hora de dormir', 'Rezar uma oração curta e cantar a mesma canção de ninar toda noite', 'Deixar o bebê na cama ainda acordado, com a sua mão por perto, para aprender a pegar no sono', 'Evitar luz forte e brincadeira agitada na última hora do dia', 'Combinar com o cônjuge quem faz o ritual em cada noite, para a criança ter sempre o mesmo roteiro'],
+    gde: ['Escolher junto um livro curto para o ritual da noite', 'Fazer uma oração de gratidão a dois, ao lado da cama', 'Deixar a roupa do dia seguinte separada antes de deitar', 'Ter um objeto de conforto escolhido por ele(a) para a noite', 'Conversar 2 minutos sobre o que foi bom no dia, com a luz baixa']
+  },
+  birras: {
+    peq: ['Brincar de esconde-esconde ou cócegas no horário em que a birra costuma vir, para antecipar o cansaço', 'Falar baixo e devagar quando começar o choro, ajoelhando na altura do olhar', 'Dar uma tarefa pequena de ajuda ("leva a colher") ao sair de um momento difícil', 'Oferecer o lanche antes de sair de casa ou de ir às compras', 'Dizer "eu estou aqui" e esperar a emoção baixar antes de qualquer lição'],
+    gde: ['Combinar um "cantinho da calma" e usá-lo junto, sem castigo', 'Ensinar uma respiração de "soprar a vela" antes de reagir', 'Ler um livro sobre sentimentos e perguntar "qual você sentiu hoje?"', 'Avisar antes de sair do parque ou de desligar algo, e cumprir o aviso', 'Elogiar em voz alta quando ele(a) se acalmar sozinho(a)']
+  },
+  paciencia: {
+    peq: ['Fazer três respirações lentas antes de trocar ou dar de mamar quando estiver no limite', 'Revezar com o cônjuge uma noite de descanso por semana', 'Rezar uma Ave-Maria antes de começar o momento mais difícil do dia', 'Anotar à noite uma coisa em que você foi paciente hoje', 'Baixar o ritmo: escolher uma tarefa da casa para deixar de fazer esta semana'],
+    gde: ['Contar até dez e só então responder quando a vontade for gritar', 'Pedir ao cônjuge um sinal combinado para avisar que você está se alterando', 'Escrever uma frase de perdão pronta ("desculpa, eu errei na forma") e usá-la', 'Oferecer o dia difícil a Deus no fim da tarde, em voz baixa', 'Marcar meia hora sozinho(a) esta semana para rezar ou descansar']
+  },
+  alimentacao: {
+    peq: ['Servir o alimento novo junto com um que ele(a) já aceita', 'Deixar a criança mexer, cheirar e tocar na comida sem exigir que coma', 'Comer a mesma comida ao lado dela, com prazer, sem comentários', 'Manter o intervalo de duas horas e meia a três entre as refeições, sem beliscos', 'Dar graças antes da refeição, sempre com a mesma frase curta'],
+    gde: ['Montar o prato junto, escolhendo uma cor de cada vez', 'Plantar ou lavar uma erva ou verdura para usar na refeição', 'Sentar à mesa sem pressa: pelo menos 20 minutos, sem tela', 'Servir porções pequenas e deixar repetir se quiser', 'Elogiar o gesto à mesa (esperar, agradecer), não só o quanto comeu']
+  },
+  rotina: {
+    peq: ['Fazer a mesma sequência do banho e da troca, na mesma ordem, todos os dias', 'Dizer em voz alta e com a mesma frase o que vem a seguir ("agora é hora do banho")', 'Fixar o horário da primeira refeição do dia e da última soneca', 'Reservar um momento fixo do dia para o colo tranquilo, sem celular', 'Preparar na véspera tudo o que será preciso de manhã'],
+    gde: ['Fazer com ele(a) o quadro da manhã (acordar, vestir, comer) e marcar cada etapa', 'Treinar a saída de casa com uma lista curta de três itens', 'Combinar quem faz o quê na rotina da noite, entre os pais', 'Reservar 10 minutos de arrumação juntos antes do jantar', 'Ter um dia da semana de "revisão" da rotina, com a família sentada']
+  },
+  obediencia: {
+    peq: ['Dizer "venha" com o gesto das mãos abertas e esperar o primeiro passo', 'Trocar "não toque" por mostrar o que pode tocar', 'Cumprir sempre o que disse, mesmo que seja pequeno', 'Antecipar o que vai acontecer com uma frase curta antes de pedir algo', 'Dar a ordem de perto, olhando nos olhos, sem gritar de outro cômodo'],
+    gde: ['Pedir uma coisa de cada vez e esperar até a criança começar', 'Dar escolha entre duas opções que ambas servem a você', 'Reconhecer em voz alta a primeira obediência do dia', 'Combinar com o cônjuge uma consequência calma e igual para o mesmo erro', 'Reparar: quando errar, deixar que ele(a) conserte o que fez']
+  },
+  telas: {
+    peq: ['Guardar o celular em uma gaveta durante o banho e a hora de dormir', 'Cantar, ler ou fazer sons com o bebê em vez de ligar a televisão', 'Ligar o rádio ou uma música calma, em vez de vídeo, na hora de cozinhar'],
+    gde: ['Montar uma caixa de brincadeiras "de tédio" para trocar a tela', 'Combinar com a criança o que vai assistir antes de ligar, e o horário de desligar', 'Ver juntos o que ela assiste e conversar sobre o que viu', 'Escolher um dia da semana livre de telas para a família', 'Mostrar o exemplo: pais sem celular nas conversas à mesa']
+  },
+  ciumes: {
+    peq: ['Falar com o mais velho enquanto cuida do bebê, incluindo-o na cena', 'Chamar o mais velho para ajudar com uma tarefa simples do bebê', 'Dar um abraço ao mais velho primeiro, quando chegar em casa', 'Guardar um brinquedo só dele, longe do alcance do bebê'],
+    gde: ['Contar ao mais velho a história de quando ele era bebê, com fotos', 'Escolher um dia da semana para um passeio só dele com um dos pais', 'Elogiar uma atitude de irmão mais velho, sem comparar', 'Oferecer ao mais velho um papel de ajuda e agradecer quando cumprir', 'Perguntar "como você está se sentindo com o bebê?" e ouvir sem corrigir']
+  },
+  separacao: {
+    peq: ['Levar um objeto de casa (paninho) na bolsa, para dar segurança', 'Apresentar a pessoa nova brincando junto, antes da primeira despedida', 'Fazer a despedida com uma frase fixa, um beijo e um aceno', 'Chegar na hora combinada de buscar, sem atraso'],
+    gde: ['Visitar o lugar novo antes, conhecer a professora e o espaço', 'Ler um livro sobre a escola ou a babá', 'Combinar um sinal de despedida (um beijo na mão)', 'Perguntar no fim do dia: "do que você mais gostou hoje?"', 'Rezar juntos uma oração curta antes de sair de casa']
+  }
+};
+
 
 const PALAVRAS_SENHA = ['luz', 'paz', 'cruz', 'graça', 'fé', 'pão', 'sal', 'vinha', 'estrela', 'ponte', 'norte', 'trilha', 'farol', 'oliva', 'cedro', 'monte', 'rosa', 'lírio', 'âncora', 'casa', 'sino', 'vela', 'trigo', 'mar', 'rio', 'céu', 'aurora', 'harpa', 'chave', 'arco'];
 
