@@ -91,6 +91,9 @@ function tempBars(t) {
 }
 
 /* ---------- plano semanal ---------- */
+/* Ações que se fazem uma vez (montar, combinar, escolher, ir à Missa…): contam 1 por semana, não 7. */
+const UNICA_RE = /^(Escrever a rotina|Montar (com a criança )?(um|o) quadro|Combinar com (o cônjuge|a escola)|Combinar os mesmos passos|Combinar por escrito|Combinar quem faz o quê|Combinar regras simples|Combinar um "último pedido"|Combinar o dia e a hora|Escolher (um encargo|uma pequena meta|junto um brinquedo|o horário de deitar|o método de sono|uma escola|e acompanhar a escola)|Definir um horário fixo|Visitar escolas|Ler um livro sobre a escola|Ler uma história da Bíblia infantil|Responder o questionário|Fazer o questionário|Conhecer o temperamento|Levar (a criança )?à Missa|Ir à Missa|Conversar com o outro responsável sobre o que querem mudar|Preparar o ambiente)/;
+const ehUnica = (m, a) => !!(m?.semanal || a?.unica || UNICA_RE.test(a?.t || ''));
 function weekStart(d = new Date()) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return localDate(x); }
 const weekNum = ws => Math.floor(parseLocal(ws).getTime() / (7 * 864e5));
 const planKey = (c, ws) => `${S.me.id}|${c.id}|${ws}`;
@@ -152,8 +155,13 @@ function generatePlan(c, ws) {
   const enc = ENCARGOS[st.id];
   if (enc) metas.push({ id: uid(), tipo: 'encargo', titulo: 'Encargo da semana', modulo: 'rotina', dica: 'Um encargo pequeno, todos os dias, ensina ordem e responsabilidade. Faça junto no começo.', acoes: acoes([enc[wn % enc.length]]) });
   const mt = S.me.temp;
-  if (mt) { const T = TEMPS[mt.primario]; const i = wn % T.tutor.length; metas.push({ id: uid(), tipo: 'eu', titulo: `Para você: ${T.virtude.toLowerCase()}`, modulo: 'pais', dica: ct ? TEMP_COMBO[mt.primario][ct.primario] : '', acoes: acoes([T.tutor[i], T.tutor[(i + 1) % T.tutor.length]]) }); }
-  else metas.push({ id: uid(), tipo: 'eu', titulo: 'Para você: conhecer-se', modulo: 'pais', dica: 'Educar começa por conhecer o próprio temperamento.', acoes: acoes(['Responder o questionário de temperamento no Compasso', 'Fazer um exame de consciência de 2 minutos antes de dormir']) });
+  const outros = Object.entries(c.tutores || {}).filter(([id, t]) => id !== S.me.id && t.temp);
+  const conhecer = !mt ? 'Responder o questionário de temperamento no Compasso (2 minutos)'
+    : !ct ? `Fazer as 10 observações do temperamento de ${c.nome}`
+    : [`Ler as dicas para o seu temperamento junto com o de ${c.nome}`, outros.length ? `Ver o temperamento de ${outros[wn % outros.length][1].nome} em Educar em equipe e conversar sobre como vocês se completam` : `Reler o retrato de ${c.nome} e anotar uma coisa que você ainda não tinha notado`, `Escolher uma situação difícil da semana e perguntar: como o temperamento de ${c.nome} e o meu se encontraram nela?`][wn % 3];
+  const mUnica = { id: uid(), t: conhecer, feito: [], unica: true };
+  if (mt) { const T = TEMPS[mt.primario]; const i = wn % T.tutor.length; metas.push({ id: uid(), tipo: 'eu', titulo: `Para você: ${T.virtude.toLowerCase()}`, modulo: 'pais', dica: ct ? TEMP_COMBO[mt.primario][ct.primario] : '', acoes: [...acoes([T.tutor[i]]), mUnica] }); }
+  else metas.push({ id: uid(), tipo: 'eu', titulo: 'Para você: conhecer-se', modulo: 'pais', dica: 'Educar começa por conhecer o próprio temperamento.', acoes: [mUnica, ...acoes(['Fazer um exame de consciência de 2 minutos antes de dormir'])] });
   { const dp = dicaPadrao(c, des.id), m0 = metas.find(m => m.tipo === 'desafio'); if (dp && m0) m0.dica = (m0.dica ? m0.dica + ' ' : '') + dp; }
   metas.push(...metasSemanais(c));
   return { key: planKey(c, ws), tutorId: S.me.id, tutorNome: S.me.nome, childId: c.id, semana: ws, fase: st.id, metas, avaliacao: null, criado: now(), atualizado: now() };
@@ -818,7 +826,7 @@ routes.inicio = () => {
   const st = stageOf(c), ct = childTemp(c), pl = currentPlan(c);
   const diarias = pl.metas.filter(m => !m.semanal), total = diarias.reduce((a, m) => a + m.acoes.length, 0);
   const today = localDate();
-  const feitosHoje = diarias.reduce((a, m) => a + m.acoes.filter(x => x.feito.includes(today)).length, 0);
+  const feitosHoje = diarias.reduce((a, m) => a + m.acoes.filter(x => ehUnica(m, x) ? x.feito.length : x.feito.includes(today)).length, 0);
   const pct = total ? Math.round(feitosHoje / total * 100) : 0;
   const dias = weekDays(pl), nDias = dias.filter(d => d.on).length;
   const pend = [];
@@ -890,7 +898,7 @@ function howTo(m) {
     <p class="mute" style="font-size:15px"><b>${esc(p?.nome || '')}:</b> ${esc(g.porque)}</p>${m.dica ? `<div class="note">${esc(m.dica)}</div>` : ''}<a href="#trilha-${m.modulo}" style="font-size:15px">Ler a trilha ›</a></details>`;
 }
 function metaFold(pl, m, defOpen) {
-  const k = 'meta-' + m.id, today = localDate(), n = m.acoes.filter(a => m.semanal ? a.feito.length : a.feito.includes(today)).length, tot = m.acoes.length, done = n === tot;
+  const k = 'meta-' + m.id, today = localDate(), n = m.acoes.filter(a => ehUnica(m, a) ? a.feito.length : a.feito.includes(today)).length, tot = m.acoes.length, done = n === tot;
   const open = openState[k] ?? defOpen;
   return `<details class="fold meta" data-k="${k}" ${open ? 'open' : ''}><summary><span>${esc(m.titulo)}</span><span class="pill ${done ? 'ok' : ''}">${done ? '✓ ' : ''}${n}/${tot}</span></summary><div class="in">${m.dica && m.semanal ? `<div class="note">${esc(m.dica)}</div>` : ''}${m.acoes.map(a => checkItem(pl, m, a)).join('')}${m.link ? `<p style="margin:8px 0 0"><a href="${m.link}" data-act="abrirreuniao">${esc(m.linkTxt || 'Abrir ›')}</a></p>` : ''}${m.semanal ? '' : howTo(m)}</div></details>`;
 }
@@ -900,8 +908,8 @@ function weekDays(pl) {
   return L.map((l, i) => { const d = new Date(start); d.setDate(d.getDate() + i); const k = localDate(d); return { l, today: k === today, on: pl.metas.some(m => m.acoes.some(a => a.feito.includes(k))) || !!S.evangelho?.[k]?.lido }; });
 }
 function checkItem(pl, m, a) {
-  const today = localDate(), on = m.semanal ? a.feito.length > 0 : a.feito.includes(today);
-  return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-act="toggle" data-plan="${esc(pl.key)}" data-meta="${m.id}" data-acao="${a.id}" ${on ? 'checked' : ''}><span><span class="t">${esc(a.t)}</span> <small>${m.semanal ? (on ? 'feito nesta semana' : 'uma vez por semana') : a.feito.length + '/7 dias'}</small></span></label>`;
+  const today = localDate(), on = ehUnica(m, a) ? a.feito.length > 0 : a.feito.includes(today);
+  return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-act="toggle" data-plan="${esc(pl.key)}" data-meta="${m.id}" data-acao="${a.id}" ${on ? 'checked' : ''}><span><span class="t">${esc(a.t)}</span> <small>${ehUnica(m, a) ? (on ? 'feito nesta semana' : 'uma vez por semana') : a.feito.length + '/7 dias'}</small></span></label>`;
 }
 
 /* --- Criança (cadastro/edição) --- */
@@ -1803,8 +1811,8 @@ function atividade(c, tutorId, de, ate) {
       const pil = metaPilar(m), o = r.pilar[pil] = r.pilar[pil] || { f: 0, e: 0 };
       for (const a of m.acoes) {
         const fs = a.feito.filter(d => d >= ini && d <= fim);
-        const ex = m.semanal ? 1 : n; r.esperado += ex; o.f += Math.min(fs.length, ex); o.e += ex; r.feito += Math.min(fs.length, ex); fs.forEach(d => r.dias.add(d));
-        if (m.tipo === 'eu') { r.eu.e += n; r.eu.f += fs.length; }
+        const ex = ehUnica(m, a) ? 1 : n; r.esperado += ex; o.f += Math.min(fs.length, ex); o.e += ex; r.feito += Math.min(fs.length, ex); fs.forEach(d => r.dias.add(d));
+        if (m.tipo === 'eu') { r.eu.e += ex; r.eu.f += Math.min(fs.length, ex); }
         if (m.tipo === 'virtude' && fs.length) { const v = m.titulo.replace('Virtude da semana: ', ''); r.virt[v] = (r.virt[v] || 0) + fs.length; }
       }
     }
@@ -2096,7 +2104,7 @@ window.addEventListener('hashchange', () => { document.getElementById('sheet')?.
 function findAcao(key, mid, aid) { const pl = S.plans[key]; const m = pl?.metas.find(x => x.id === mid); return { pl, m, a: m?.acoes.find(x => x.id === aid) }; }
 
 const actions = {
-  toggle: el => { const { pl, m, a } = findAcao(el.dataset.plan, el.dataset.meta, el.dataset.acao); if (!a) return; const d = localDate(); a.feito = m.semanal ? (a.feito.length ? [] : [d]) : a.feito.includes(d) ? a.feito.filter(x => x !== d) : a.feito.concat(d); pl.atualizado = now(); passoDoPlano(child(), el.dataset.meta, pl, a, d); save(); render(); },
+  toggle: el => { const { pl, m, a } = findAcao(el.dataset.plan, el.dataset.meta, el.dataset.acao); if (!a) return; const d = localDate(); a.feito = ehUnica(m, a) ? (a.feito.length ? [] : [d]) : a.feito.includes(d) ? a.feito.filter(x => x !== d) : a.feito.concat(d); pl.atualizado = now(); passoDoPlano(child(), el.dataset.meta, pl, a, d); save(); render(); },
   stage: el => { viewStage = el.dataset.stage; render(); },
   evmes: el => { evMes = mesMove(evMes || mesAtual(), +el.dataset.n); if (evMes > mesAtual()) evMes = mesAtual(); render(); window.scrollTo(0, 0); },
   evcopiar: async () => { const c = child(), ym = evMes || mesAtual(), tx = relatorioTexto(c, ym, evolucaoDados(c, ym)); try { await navigator.clipboard.writeText(tx); toast('Resumo copiado.'); } catch (e) { if (!downloadText('compasso-relatorio-' + ym + '.txt', tx)) toast('Não foi possível copiar.'); } },
