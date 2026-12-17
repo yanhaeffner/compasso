@@ -386,6 +386,12 @@ header.top .hbtn.ajuda{margin-left:auto;margin-right:8px;font:700 19px Literata,
 .sheet .rtiles{margin-top:10px}
 #sheet .rtiles{grid-template-columns:repeat(3,1fr);gap:8px}#sheet .rt{padding:10px 4px}#sheet .rt span{font-size:24px}#sheet .rt b{font-size:14px}
 
+.intro-art svg{width:100%;height:auto;display:block;border-radius:22px;margin:0 0 14px}
+.intro h2{margin:6px 0 8px}.intro p{margin:0 0 12px;font-size:17px;line-height:1.5}
+.intro-dots{display:flex;gap:7px;justify-content:center;margin:6px 0 14px}.intro-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.intro-dots i.on{background:var(--gold);width:22px;border-radius:6px}
+.intro-btns{display:grid;gap:10px}
+.intro-top{display:flex;align-items:center;gap:10px;margin:6px 4px 14px;font-family:Literata,Georgia,serif;font-size:22px;color:var(--blue)}
+
 </style>
 </head>
 <body>
@@ -1898,12 +1904,82 @@ const convitePagina = () => `<main>
       <div class="row">${(welcomeSrv.tutores || []).map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="${welcomeSrv.tutores?.length ? 'ghost' : ''}" data-act="welcomenew">Sou um novo responsável</button></div></div>`)
     : entradaCard()}
   <p class="mute" style="text-align:center"><small>Não é isso? <button class="link" data-act="convitesair">Começar uma família nova</button></small></p></main>`;
-routes.boasvindas = () => emConvite() ? convitePagina() : `<main>
+/* --- Apresentação para quem ainda não conhece a educação personalizada --- */
+let welcomeIntro = 'pergunta';
+const ILUS = [
+  /* 1: a barca de Pedro rumo à santidade */
+  `<svg viewBox="0 0 360 220" role="img" aria-label="Uma barca com a cruz na vela navega rumo ao sol, com uma pomba sobre ela"><defs><linearGradient id="g1a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd9f2"/><stop offset="1" stop-color="#fdeec6"/></linearGradient><linearGradient id="g1b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e3"/><stop offset="1" stop-color="#2f6aa8"/></linearGradient></defs>
+  <rect width="360" height="220" rx="22" fill="url(#g1a)"/><circle cx="180" cy="128" r="62" fill="#ffe9a8" opacity=".5"/><circle cx="180" cy="128" r="34" fill="#ffd966"/>
+  <g stroke="#ffd966" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M180 70v-14M139 86l-9-9M221 86l9-9M122 128h-14M238 128h14"/></g>
+  <g fill="#fff" opacity=".9"><ellipse cx="62" cy="46" rx="30" ry="10"/><ellipse cx="82" cy="40" rx="20" ry="9"/><ellipse cx="300" cy="62" rx="28" ry="9"/></g>
+  <path d="M0 138q30-14 60 0t60 0 60 0 60 0 60 0 60 0V220H0z" fill="url(#g1b)"/><path d="M0 164q30-12 60 0t60 0 60 0 60 0 60 0 60 0V220H0z" fill="#2a5f9a" opacity=".55"/>
+  <path d="M168 146L192 146L240 220H120z" fill="#ffe9a8" opacity=".4"/>
+  <path d="M112 148q68 24 138 0l-12 22q-58 20-114 0z" fill="#8a5a2b"/><path d="M122 156q58 16 118 0" stroke="#c99a5b" stroke-width="3" fill="none"/>
+  <rect x="178" y="70" width="5" height="80" rx="2" fill="#6b4423"/><path d="M183 76q54 26 54 66h-54z" fill="#fffaf0" stroke="#e5d7b8" stroke-width="2"/><path d="M178 84q-38 22-40 58h40z" fill="#f6ead0" stroke="#e5d7b8" stroke-width="2"/>
+  <rect x="207" y="96" width="6" height="30" rx="2" fill="#1d4f91"/><rect x="196" y="105" width="28" height="6" rx="2" fill="#1d4f91"/><path d="M181 70l22 8-22 8z" fill="#d6a32a"/>
+  <g transform="translate(88 44)"><path d="M0 18q14-18 30-4-8 2-14 10 8 8 18 8-14 8-34-14z" fill="#fff" stroke="#cfd9e6" stroke-width="1.5"/><circle cx="29" cy="12" r="2" fill="#6b4423"/><path d="M34 14l8 2-8 2z" fill="#e8a33d"/></g>
+  <g fill="#fff" opacity=".9"><circle cx="300" cy="100" r="2"/><circle cx="40" cy="96" r="2"/><circle cx="320" cy="30" r="2.5"/></g></svg>`,
+  /* 2: cada criança é única */
+  `<svg viewBox="0 0 360 220" role="img" aria-label="Três plantinhas diferentes em vasos, cada uma crescendo do seu jeito sob o sol"><defs><linearGradient id="g2a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9ecfb"/><stop offset="1" stop-color="#fff4d2"/></linearGradient></defs>
+  <rect width="360" height="220" rx="22" fill="url(#g2a)"/><circle cx="300" cy="48" r="26" fill="#ffd966"/><g stroke="#ffd966" stroke-width="3" stroke-linecap="round"><path d="M300 8v-4M300 92v4M260 48h-4M340 48h4M272 20l-3-3M328 76l3 3M328 20l3-3M272 76l-3 3"/></g>
+  <path d="M0 182q90-14 180 0t180 0V220H0z" fill="#9ccf8a"/>
+  <g fill="#c9703c"><path d="M52 164h58l-8 40H60z"/><path d="M150 164h58l-8 40h-42z"/><path d="M248 164h58l-8 40h-42z"/></g><g fill="#a95a2e"><rect x="48" y="158" width="66" height="9" rx="3"/><rect x="146" y="158" width="66" height="9" rx="3"/><rect x="244" y="158" width="66" height="9" rx="3"/></g>
+  <g stroke="#4f9a47" stroke-width="5" stroke-linecap="round" fill="none"><path d="M81 158V118"/><path d="M179 158V84"/><path d="M277 158V100"/></g>
+  <g fill="#6fbf5e"><ellipse cx="68" cy="130" rx="14" ry="7" transform="rotate(-30 68 130)"/><ellipse cx="94" cy="122" rx="14" ry="7" transform="rotate(30 94 122)"/><ellipse cx="164" cy="112" rx="16" ry="8" transform="rotate(-35 164 112)"/><ellipse cx="195" cy="100" rx="16" ry="8" transform="rotate(35 195 100)"/><ellipse cx="262" cy="128" rx="13" ry="6" transform="rotate(-30 262 128)"/><ellipse cx="292" cy="120" rx="13" ry="6" transform="rotate(30 292 120)"/></g>
+  <circle cx="81" cy="112" r="9" fill="#f0a3b8"/><g fill="#ffb347"><circle cx="179" cy="76" r="9"/><circle cx="170" cy="70" r="7"/><circle cx="188" cy="70" r="7"/><circle cx="179" cy="64" r="7"/></g><circle cx="179" cy="72" r="5" fill="#b3541e"/><path d="M277 100q-14-18 0-30 14 12 0 30z" fill="#e45f5f"/></svg>`,
+  /* 3: os pais, primeiros educadores; a casa como igreja doméstica */
+  `<svg viewBox="0 0 360 220" role="img" aria-label="Pai, mãe e criança de mãos dadas diante de uma casa com uma cruz no telhado"><defs><linearGradient id="g3a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe4f6"/><stop offset="1" stop-color="#fdf0d0"/></linearGradient></defs>
+  <rect width="360" height="220" rx="22" fill="url(#g3a)"/><circle cx="64" cy="48" r="22" fill="#ffd966"/><path d="M0 176q120-30 240-6t120-4V220H0z" fill="#a8d598"/>
+  <rect x="206" y="104" width="112" height="76" fill="#f4d9b0"/><path d="M196 106l66-50 66 50z" fill="#c4553f"/><rect x="254" y="132" width="26" height="48" rx="13" fill="#8a5a2b"/><rect x="220" y="122" width="22" height="22" rx="3" fill="#bfe0f5"/><rect x="288" y="122" width="22" height="22" rx="3" fill="#bfe0f5"/>
+  <rect x="260" y="26" width="6" height="30" rx="2" fill="#d6a32a"/><rect x="252" y="34" width="22" height="6" rx="2" fill="#d6a32a"/>
+  <g><circle cx="86" cy="116" r="12" fill="#f2c9a0"/><path d="M72 112q14-16 28 0v-4q-14-12-28 0z" fill="#5b3a29"/><path d="M70 178q0-44 16-46t16 46z" fill="#3b6ea5"/>
+  <circle cx="132" cy="140" r="9" fill="#f2c9a0"/><path d="M122 138q10-12 20 0v-3q-10-8-20 0z" fill="#d9a441"/><path d="M122 178q0-30 10-32t10 32z" fill="#e6a23c"/>
+  <circle cx="178" cy="112" r="12" fill="#f2c9a0"/><path d="M164 112q2-16 14-14 12-2 14 14-6-8-14-8t-14 8z" fill="#7a4a2b"/><path d="M160 178q0-46 18-48t18 48z" fill="#c25b7a"/>
+  <path d="M96 142l24 8M144 148l22-6" stroke="#f2c9a0" stroke-width="5" stroke-linecap="round"/></g>
+  <path d="M120 98q10-14 22 0-4 14-11 18-8-4-11-18z" fill="#e45f5f" opacity=".9" transform="translate(30 -30) scale(.8)"/></svg>`,
+  /* 4: a árvore dos quatro pilares */
+  `<svg viewBox="0 0 360 220" role="img" aria-label="Uma árvore com raízes fortes e frutos dourados, marcada por uma cruz nas raízes"><defs><linearGradient id="g4a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4e8f8"/><stop offset="1" stop-color="#fef3d4"/></linearGradient></defs>
+  <rect width="360" height="220" rx="22" fill="url(#g4a)"/><path d="M0 150h360V220H0z" fill="#8a6a4a"/><path d="M0 150q90-12 180 0t180 0v6H0z" fill="#9ccf8a"/>
+  <path d="M168 150q-4-40-2-70h30q2 30-2 70z" fill="#7a5230"/><path d="M180 100q-34-8-50-30M184 92q30-6 46-28" stroke="#7a5230" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <g fill="#6fbf5e"><circle cx="180" cy="52" r="42"/><circle cx="132" cy="74" r="30"/><circle cx="230" cy="66" r="32"/></g><g fill="#8fd47c" opacity=".7"><circle cx="165" cy="40" r="22"/><circle cx="212" cy="50" r="18"/></g>
+  <g fill="#ffb347" stroke="#e08a1e" stroke-width="2"><circle cx="150" cy="62" r="7"/><circle cx="196" cy="34" r="7"/><circle cx="220" cy="76" r="7"/><circle cx="172" cy="80" r="7"/><circle cx="130" cy="84" r="7"/></g>
+  <g stroke="#6b4a2c" stroke-width="5" stroke-linecap="round" fill="none"><path d="M176 150q-30 18-60 34M184 150q30 18 60 34M180 150v40M178 150q-14 26-30 40M182 150q14 26 30 40"/></g>
+  <rect x="177" y="172" width="6" height="22" rx="2" fill="#ffe08a"/><rect x="169" y="178" width="22" height="6" rx="2" fill="#ffe08a"/>
+  <g fill="#fff" opacity=".9"><ellipse cx="60" cy="40" rx="28" ry="9"/><ellipse cx="300" cy="34" rx="26" ry="8"/></g>
+  <g transform="translate(300 90)"><circle r="20" fill="#fffaf0" stroke="#d6a32a" stroke-width="3"/><path d="M0-14L4 0 0 14-4 0z" fill="#c4553f"/><path d="M-14 0L0-4 14 0 0 4z" fill="#1d4f91"/><circle r="3" fill="#d6a32a"/></g></svg>`,
+  /* 5: o caminho até a luz */
+  `<svg viewBox="0 0 360 220" role="img" aria-label="Uma família caminha por uma estrada rumo a uma luz com uma igreja ao longe"><defs><linearGradient id="g5a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc3ea"/><stop offset=".7" stop-color="#fde7b0"/><stop offset="1" stop-color="#fff2cf"/></linearGradient></defs>
+  <rect width="360" height="220" rx="22" fill="url(#g5a)"/><circle cx="180" cy="92" r="52" fill="#fff6d6" opacity=".7"/><circle cx="180" cy="92" r="30" fill="#ffe08a"/>
+  <g stroke="#fff6d6" stroke-width="3" stroke-linecap="round" opacity=".9"><path d="M180 36v-12M140 52l-8-8M220 52l8-8M122 92h-12M238 92h12"/></g>
+  <path d="M0 126q60-14 120-6t120-2 120 8V220H0z" fill="#a8d598"/><path d="M168 108L192 108L290 220H70z" fill="#e8c98d"/><path d="M180 108L186 108L228 220H190z" fill="#f4dda8" opacity=".6"/>
+  <g transform="translate(156 96)"><rect x="12" y="8" width="18" height="14" fill="#f4d9b0"/><path d="M8 10l14-10 14 10z" fill="#c4553f"/><rect x="20" y="-8" width="3" height="10" fill="#d6a32a"/><rect x="16" y="-4" width="11" height="3" fill="#d6a32a"/></g>
+  <g><circle cx="150" cy="170" r="7" fill="#f2c9a0"/><path d="M140 198q0-22 10-24t10 24z" fill="#3b6ea5"/><circle cx="182" cy="178" r="6" fill="#f2c9a0"/><path d="M174 198q0-16 8-18t8 18z" fill="#e6a23c"/><circle cx="212" cy="170" r="7" fill="#f2c9a0"/><path d="M202 198q0-22 10-24t10 24z" fill="#c25b7a"/><path d="M158 182l16 6M190 186l14-8" stroke="#f2c9a0" stroke-width="4" stroke-linecap="round"/></g>
+  <ellipse cx="182" cy="168" rx="9" ry="2.5" fill="none" stroke="#ffd966" stroke-width="2"/>
+  <g transform="translate(70 34)"><path d="M0 14q10-14 22-3-6 2-10 7 6 6 13 6-10 6-25-10z" fill="#fff" stroke="#cfd9e6" stroke-width="1.2"/></g><g fill="#fff" opacity=".9"><circle cx="300" cy="50" r="2.5"/><circle cx="40" cy="80" r="2"/><circle cx="320" cy="100" r="2"/></g></svg>`
+];
+const INTRO_SLIDES = [
+  { t: 'Bem-vindo(a) a bordo', x: 'O Compasso é uma barca dentro da barca de Pedro: a Igreja, movida pelo Espírito Santo, rumo à santidade.' },
+  { t: 'Cada filho é único', x: 'Educação personalizada é educar cada criança do jeito dela: o temperamento, a idade e os desafios de agora.' },
+  { t: 'Vocês são os primeiros educadores', x: 'Pai e mãe educam juntos, pelo exemplo e pelo hábito. A casa é uma pequena Igreja, e a graça completa o que a natureza começa.' },
+  { t: 'Raízes na fé, frutos na vida', x: 'A Fé é a raiz, o Vínculo é o tronco, e Corpo e ritmo e Caráter são os galhos. Cada passo pequeno, repetido com amor, dá fruto.' },
+  { t: 'O destino é a santidade', x: 'Formar santos: ajudar cada filho a caminhar com a Igreja até Jesus, que é o Caminho. E vocês caminham junto.' }
+];
+function introHtml() {
+  const i = welcomeIntro;
+  if (i === 'pergunta') return `<div class="card intro"><div class="intro-art">${ILUS[0]}</div><h2>Você já conhece a educação personalizada?</h2>
+    <div class="intro-btns"><button class="big" data-act="wintro" data-v="sim">Já conheço</button><button class="ghost" data-act="wintro" data-v="nao">Quero conhecer</button></div><p style="text-align:center;margin:12px 0 0"><button class="link" data-act="wmode" data-m="jauso">Já tenho uma família para entrar</button></p></div>`;
+  const k = INTRO_SLIDES[i], ult = i === INTRO_SLIDES.length - 1;
+  return `<div class="card intro"><div class="intro-art">${ILUS[i]}</div><h2>${esc(k.t)}</h2><p>${esc(k.x)}</p>
+    <div class="intro-dots" aria-hidden="true">${INTRO_SLIDES.map((_, n) => `<i class="${n === i ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="intro-btns"><button class="big" data-act="wintro" data-v="${ult ? 'sim' : 'prox'}">${ult ? 'Começar meu cadastro' : 'Próximo'}</button>${i > 0 ? '<button class="ghost" data-act="wintro" data-v="volta">Voltar</button>' : ''}</div>
+    <p style="text-align:center;margin:10px 0 0"><button class="link" data-act="wintro" data-v="sim">Pular</button></p></div>`;
+}
+routes.boasvindas = () => emConvite() ? convitePagina() : (welcomeMode === 'novo' && welcomeIntro !== 'form') ? `<main><div class="intro-top">${LOGO(34)}<b>Compasso</b></div>${introHtml()}</main>` : `<main>
   <div class="hero"><div><h1>Compasso</h1><p>Um caminho de educação personalizada para cada filho e para você, do nascimento à primeira infância, sempre rumo ao que importa.</p></div>${LOGO(92, 'logo')}</div>
   <div class="seg" role="group" aria-label="Como você quer começar">
     <button type="button" class="${welcomeMode === 'novo' ? 'on' : ''}" data-act="wmode" data-m="novo" aria-pressed="${welcomeMode === 'novo'}">Estou começando</button>
     <button type="button" class="${welcomeMode === 'jauso' ? 'on' : ''}" data-act="wmode" data-m="jauso" aria-pressed="${welcomeMode === 'jauso'}">Entrar numa família</button></div>
-  ${welcomeMode === 'novo' ? `<div class="card"><h2>Prazer em conhecer você</h2>
+  ${welcomeMode === 'novo' && welcomeIntro !== 'form' ? introHtml() : welcomeMode === 'novo' ? `<div class="card"><h2>Prazer em conhecer você</h2>
   
   <form data-form="me">
     <label for="nome">Como podemos chamar você?</label><input id="nome" name="nome" required autocomplete="given-name" placeholder="Seu nome" value="${esc(welcomeSrv.nome || '')}">
@@ -3253,6 +3329,7 @@ const actions = {
   ans: el => { const i = +el.dataset.i; quizAns[i] = +el.dataset.v; render(); if (i < quizAns.length - 1) setTimeout(() => { if (quizI === i) { quizI = i + 1; render(); } }, 220); },
   quizprev: () => { quizI = Math.max(0, quizI - 1); render(); },
   quiznext: () => { quizI = Math.min(quizAns.length - 1, quizI + 1); render(); },
+  wintro: el => { const v = el.dataset.v, n = INTRO_SLIDES.length; welcomeIntro = v === 'sim' ? 'form' : v === 'nao' ? 0 : v === 'prox' ? Math.min(n - 1, welcomeIntro + 1) : Math.max(0, welcomeIntro - 1); render(); window.scrollTo(0, 0); },
   wmode: el => { welcomeMode = el.dataset.m; render(); window.scrollTo(0, 0); },
   quizstart: () => { quizAns = []; quizI = 0; forceQuiz = true; render(); },
   quizdone: el => {
