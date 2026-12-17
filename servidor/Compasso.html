@@ -1416,12 +1416,13 @@ function escolherAcoes(base, extras, hist, n, h, wn) {
 }
 /* Nenhuma ação aparece duas vezes na semana, nem com palavras um pouco diferentes. */
 function semRepetidas(metas, reservas = {}) {
-  const vistas = [];
+  /* Uma ação já feita vale por todas as parecidas: as repetidas não feitas saem, mesmo que apareçam antes. */
+  const vistas = metas.flatMap(m => m.acoes.filter(a => a.feito.length).map(a => a.t));
   for (const m of metas) {
     const res = (reservas[m.id] || []).slice();
     m.acoes = m.acoes.filter(a => {
-      if (!vistas.some(v => parecidas(v, a.t))) { vistas.push(a.t); return true; }
       if (a.feito.length) return true;
+      if (!vistas.some(v => parecidas(v, a.t))) { vistas.push(a.t); return true; }
       while (res.length) { const t = res.shift(); if (!vistas.some(v => parecidas(v, t))) { a.t = t; vistas.push(t); return true; } }
       return false;
     });
@@ -3434,7 +3435,10 @@ window.addEventListener('hashchange', () => { document.getElementById('sheet')?.
 function findAcao(key, mid, aid) { const pl = S.plans[key]; const m = pl?.metas.find(x => x.id === mid); return { pl, m, a: m?.acoes.find(x => x.id === aid) }; }
 
 const actions = {
-  toggle: el => { const { pl, m, a } = findAcao(el.dataset.plan, el.dataset.meta, el.dataset.acao); if (!a) return; const d = localDate(); a.feito = ehUnica(m, a) ? (a.feito.length ? [] : [d]) : a.feito.includes(d) ? a.feito.filter(x => x !== d) : a.feito.concat(d); pl.atualizado = now(); passoDoPlano(child(), el.dataset.meta, pl, a, d); save(); render(); },
+  toggle: el => { const { pl, m, a } = findAcao(el.dataset.plan, el.dataset.meta, el.dataset.acao); if (!a) return; const d = localDate(); a.feito = ehUnica(m, a) ? (a.feito.length ? [] : [d]) : a.feito.includes(d) ? a.feito.filter(x => x !== d) : a.feito.concat(d);
+    /* Se a mesma ação (ou quase) aparece em outra meta do plano, marcar uma vale para todas. */
+    for (const m2 of pl.metas) for (const a2 of m2.acoes) if (a2 !== a && parecidas(a2.t, a.t)) a2.feito = a.feito.slice();
+    pl.atualizado = now(); passoDoPlano(child(), el.dataset.meta, pl, a, d); save(); render(); },
   stage: el => { viewStage = el.dataset.stage; render(); },
   evmes: el => { evMes = mesMove(evMes || mesAtual(), +el.dataset.n); if (evMes > mesAtual()) evMes = mesAtual(); render(); window.scrollTo(0, 0); },
   evcopiar: async () => { const c = child(), ym = evMes || mesAtual(), tx = relatorioTexto(c, ym, evolucaoDados(c, ym)); try { await navigator.clipboard.writeText(tx); toast('Resumo copiado.'); } catch (e) { if (!downloadText('compasso-relatorio-' + ym + '.txt', tx)) toast('Não foi possível copiar.'); } },
