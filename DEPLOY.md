@@ -10,9 +10,8 @@ limite de tentativas, HTTPS obrigatório, hash lento (scrypt) com segredo do ser
 2. Instale o `flyctl`: https://fly.io/docs/flyctl/install/ e entre: `fly auth login`
 3. Na pasta do projeto, escolha um nome único e crie o app (sem publicar ainda):
    ```bash
-   fly apps create compasso-SEUNOME
+   fly apps create compasso-edu
    ```
-   Edite a linha `app = ...` do `fly.toml` com esse nome.
 4. Crie o disco persistente (guarda o banco) em São Paulo:
    ```bash
    fly volumes create compasso_dados --region gru --size 1
@@ -26,7 +25,7 @@ limite de tentativas, HTTPS obrigatório, hash lento (scrypt) com segredo do ser
    ```bash
    fly deploy
    ```
-7. Abra `https://compasso-SEUNOME.fly.dev`. No app, em *Mais › Compartilhar › Servidor da família*, use esse endereço e uma
+7. Abra `https://compasso-edu.fly.dev`. No app, em *Mais › Compartilhar › Servidor da família*, use esse endereço e uma
    palavra da família longa (uma frase de 12+ caracteres que só vocês conhecem).
 
 ## Depois

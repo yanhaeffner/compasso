@@ -1,5 +1,5 @@
 # Compasso no Fly.io. Passo a passo em DEPLOY.md.
-app = "compasso-CHANGEME"   # troque por um nome único (fly launch --copy-config --name ...)
+app = "compasso-edu"
 primary_region = "gru"      # São Paulo
 
 [build]
