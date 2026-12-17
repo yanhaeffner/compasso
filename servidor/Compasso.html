@@ -1381,6 +1381,22 @@ async function criarConvite() {
     render();
   } catch (e) { toast('Não foi possível criar o convite: ' + e.message); }
 }
+/* Criar família: a palavra é gerada pelo app (não editável) e o servidor garante que seja única. */
+async function criarFamilia() {
+  const url = (document.getElementById('su')?.value || syncCfg().url || '').trim().replace(/\/+$/, '');
+  if (!url) { toast('Informe o endereço do servidor.'); return; }
+  for (let i = 0; i < 5; i++) {
+    const w = novaPalavraFamilia();
+    try {
+      const r = await fetch(url + '/api/familias', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Compasso-Familia': await authToken(url, w) }, body: '{}' });
+      if (r.status === 409) continue;
+      if (!r.ok) throw new Error(await erroSrv(r));
+      Object.assign(syncCfg(), { url, token: w, auto: true }); saveRaw(); render(); syncNow(true);
+      toast('Família criada. Anote a palavra e guarde em lugar seguro.'); return;
+    } catch (e) { toast('Não foi possível criar a família: ' + (e.message || 'falha de conexão')); return; }
+  }
+  toast('Não foi possível gerar uma palavra única. Tente de novo.');
+}
 let pedidosVistos = new Set();
 async function carregarPedidos() {
   const cfg = syncCfg(); if (!cfg.url || !cfg.token || !hasSubtle || document.hidden) return;
@@ -1802,8 +1818,7 @@ routes.boasvindas = () => `<main>
     ${welcomeSrv.convite ? '<div class="note ok"><b>Entrada permitida.</b> O endereço e a palavra da família já estão preenchidos. Toque em “Buscar no servidor”.</div>' : ''}
     <p class="mute">Se vocês rodam o servidor do Compasso em casa, traga tudo de lá.</p>
     <label for="wu">Endereço do servidor</label><input id="wu" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(welcomeSrv.url || (/^https?:/.test(location.protocol) && welcomeSrv.detected ? location.origin : ''))}">
-    <label for="wt">Palavra da família <small class="mute">(mínimo 8 caracteres; 12 se o servidor estiver na internet)</small></label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
-    <div class="row" style="margin-top:6px"><button type="button" class="ghost" data-act="gerarpalavra" data-alvo="wt">Gerar palavra segura (primeira vez da família)</button></div><div id="palavra-nova"></div>
+    <label for="wt">Palavra da família que você já tem <small class="mute">(criada pelo app quando a família foi criada)</small></label><input id="wt" autocomplete="off" autocapitalize="none" value="${esc(welcomeSrv.token || '')}">
     <p></p><button class="ghost" data-act="welcomesrv">Buscar no servidor</button>
     ${welcomeSrv.tutores ? (welcomeSrv.tutores.length ? `<p style="margin-top:16px"><b>Quem é você?</b></p><div class="row">${welcomeSrv.tutores.map(t => `<button data-act="welcomeas" data-id="${esc(t.id)}">${esc(t.nome)} <small style="color:inherit;opacity:.8">(${esc(t.papel || '')})</small></button>`).join('')}<button class="ghost" data-act="welcomenew">Sou um novo responsável</button></div>` : '<div class="note">O servidor respondeu, mas ainda não há caminhos com essa palavra da família.</div>') : ''}</div></details>
   <div class="note">Recebeu um arquivo <b>.compasso</b> do outro responsável? Primeiro crie seu perfil em “Estou começando”; depois, em Mais › Compartilhar › Receber, abra o arquivo.</div>`}
@@ -2374,8 +2389,9 @@ routes.compartilhar = () => {
     <p>Se vocês rodam o servidor do Compasso em casa (um container no computador ou num mini servidor), os aparelhos sincronizam sozinhos pela rede de casa e tudo fica guardado num banco de dados.</p>
     <form data-form="sync">
       <label for="su">Endereço do servidor</label><input id="su" name="url" inputmode="url" placeholder="http://192.168.0.10:1112" value="${esc(syncCfg().url)}">
-      <label for="st">Palavra da família <small class="mute">(a mesma em todos os aparelhos; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none" value="${esc(syncCfg().token)}">
-      <div class="row" style="margin-top:6px"><button type="button" class="ghost" data-act="gerarpalavra" data-alvo="st">Gerar palavra segura</button></div><div id="palavra-nova"></div>
+      ${syncCfg().token ? `<input type="hidden" name="token" value="${esc(syncCfg().token)}">` : `<div class="row" style="margin:10px 0"><button type="button" data-act="criarfamilia">Criar família neste servidor</button></div>
+      <p class="mute"><small>O app cria a palavra da família sozinho, única no servidor. Você não precisa inventar nada.</small></p>
+      <details class="fold"><summary>Já tenho a palavra de uma família</summary><div class="in"><label for="st">Palavra da família <small class="mute">(a que o app criou; mínimo 8 letras, 12 se o servidor estiver na internet)</small></label><input id="st" name="token" minlength="8" autocomplete="off" autocapitalize="none"></div></details>`}
       <label class="check" style="font-weight:400"><input type="checkbox" name="auto" ${syncCfg().auto ? 'checked' : ''}><span>Sincronizar automaticamente ao salvar</span></label>
       <div class="row"><button type="submit">Salvar e sincronizar</button>${syncCfg().url ? '<button type="button" class="ghost" data-act="syncnow">Sincronizar agora</button>' : ''}</div>
     </form>
@@ -2804,12 +2820,7 @@ const actions = {
   sharenative: async () => { try { const f = new File([shareCache.text], shareCache.name, { type: 'application/octet-stream' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Compasso', text: 'Caminho do Compasso. A palavra-passe vai em separado.' }); else toast('Este aparelho não envia arquivos assim. Use "Baixar arquivo".'); } catch (e) { if (e.name !== 'AbortError') toast('Não foi possível abrir o compartilhamento. Use "Baixar arquivo".'); } },
   sharefile: () => { if (!downloadText(shareCache.name, shareCache.text)) toast('Download bloqueado. Use "Copiar código".'); },
   sharecopy: () => copyText(shareCache.text),
-  gerarpalavra: el => {
-    const alvo = document.getElementById(el.dataset.alvo), w = novaPalavraFamilia(); if (!alvo) return;
-    alvo.value = w;
-    const box = document.getElementById('palavra-nova');
-    if (box) box.innerHTML = `<div class="note warn"><b>Anote esta palavra agora:</b><code class="big" style="margin-top:8px">${esc(w)}</code>Sem ela não há como recuperar os dados da família. Depois de salvar, convide o outro responsável por aproximação, em Mais › Compartilhar.</div>`;
-  },
+  criarfamilia: () => criarFamilia(),
   palavracopiar: () => copyText(syncCfg().token),
   criarconvite: () => criarConvite(),
   convitecopiar: () => copyText(conviteCriado?.link || ''),

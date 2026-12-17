@@ -60,6 +60,13 @@ const lastHist = db.prepare('SELECT criado FROM historico WHERE familia = ? AND 
 db.exec(`CREATE TABLE IF NOT EXISTS convites (hash TEXT PRIMARY KEY, familia TEXT NOT NULL, expira INTEGER NOT NULL, usado INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS pedidos (id TEXT PRIMARY KEY, familia TEXT NOT NULL, cv_hash TEXT NOT NULL, nome TEXT NOT NULL, pub TEXT NOT NULL,
   criado INTEGER NOT NULL, estado TEXT NOT NULL DEFAULT 'pendente', blob TEXT);`);
+// Cada família é registrada na criação (palavra gerada pelo app). O identificador (hash) é chave primária: unicidade garantida pelo banco.
+db.exec(`CREATE TABLE IF NOT EXISTS familias (familia TEXT PRIMARY KEY, criada TEXT NOT NULL);
+INSERT OR IGNORE INTO familias (familia, criada) SELECT DISTINCT familia, MIN(atualizado) FROM caminhos GROUP BY familia;`);
+const famCria = db.prepare('INSERT INTO familias (familia, criada) VALUES (?, ?)');
+const famTem = db.prepare('SELECT 1 FROM familias WHERE familia = ?');
+const famConta = db.prepare('SELECT COUNT(*) n FROM familias');
+const MAX_FAMILIAS = +(process.env.MAX_FAMILIAS || (HOSTED ? 500 : 100000));
 const sha = x => crypto.createHash('sha256').update(x).digest('hex');
 const ConviteIns = db.prepare('INSERT OR REPLACE INTO convites (hash, familia, expira, usado) VALUES (?, ?, ?, 0)');
 const ConviteGet = db.prepare('SELECT familia, expira, usado FROM convites WHERE hash = ?');
@@ -98,7 +105,6 @@ function novaPalavraDemais(ip, fam) {
   if (m.size >= 10) return true;
   m.set(fam, now); return false;
 }
-const famExists = db.prepare('SELECT 1 FROM caminhos WHERE familia = ? LIMIT 1');
 
 // Limite de tentativas por endereço (só em memória). Janela deslizante simples.
 const hits = new Map();
@@ -281,14 +287,24 @@ async function handler(req, res) {
         return send(res, 200, { estado: 'pendente' });
       }
     }
-    if (['/api/caminhos', '/api/convites', '/api/pedidos'].includes(url.pathname) || url.pathname.startsWith('/api/pedidos/')) {
+    if (['/api/caminhos', '/api/convites', '/api/pedidos', '/api/familias'].includes(url.pathname) || url.pathname.startsWith('/api/pedidos/')) {
       const tok = req.headers['x-compasso-familia'] || '';
       if (tok.length < 8) return send(res, 401, { erro: 'Palavra da família ausente ou curta.' });
       // Hospedado: o app manda só um código derivado ("v2." + 64 hex); a força da palavra é checada no app.
       if (HOSTED && !/^v2\.[0-9a-f]{64}$/.test(tok)) return send(res, 401, { erro: 'Atualize o Compasso: este servidor só aceita a versão nova do app.' });
       // Tentar palavras diferentes é tentativa de adivinhar: poucas "palavras desconhecidas" por hora e por endereço.
       const fam = familyId(tok);
-      if (HOSTED && !famExists.get(fam) && novaPalavraDemais(ip, fam)) return send(res, 429, { erro: 'Muitas tentativas com palavras novas. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
+      // Criar família: a palavra é gerada pelo app; o banco rejeita palavra repetida (409) e o app gera outra.
+      if (url.pathname === '/api/familias' && req.method === 'POST') {
+        if (HOSTED && limited('criar:' + ip, 5, 3600e3)) return send(res, 429, { erro: 'Muitas famílias criadas deste endereço. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
+        if (famConta.get().n >= MAX_FAMILIAS) return send(res, 503, { erro: 'Este servidor atingiu o limite de famílias.' });
+        try { famCria.run(fam, new Date().toISOString()); } catch (e) { return send(res, 409, { erro: 'Palavra já existe.' }); }
+        return send(res, 201, { ok: true });
+      }
+      if (!famTem.get(fam)) {
+        if (HOSTED && novaPalavraDemais(ip, fam)) return send(res, 429, { erro: 'Muitas tentativas com palavras desconhecidas. Aguarde um pouco.' }, undefined, { 'Retry-After': '3600' });
+        return send(res, 401, { erro: 'Família não encontrada. Crie uma família ou use a palavra de uma família que já existe.', codigo: 'sem-familia' });
+      }
       // Convites e pedidos: só quem já é da família (tem a palavra) cria convites, vê pedidos e decide.
       if (url.pathname === '/api/convites' && req.method === 'POST') {
         const b = JSON.parse(await readBody(req)); const h = String(b.hash || '');

@@ -25,8 +25,9 @@ limite de tentativas, HTTPS obrigatório, hash lento (scrypt) com segredo do ser
    ```bash
    fly deploy
    ```
-7. Abra `https://compasso-edu.fly.dev`. No app, em *Mais › Compartilhar › Servidor da família*, use esse endereço e uma
-   palavra da família longa (uma frase de 12+ caracteres que só vocês conhecem).
+7. Abra `https://compasso-edu.fly.dev`. No app, em *Mais › Compartilhar › Servidor da família*, digite esse endereço e toque em
+   **Criar família neste servidor**. O app gera sozinho a palavra da família (única no servidor): anote-a num lugar seguro.
+   O outro responsável entra pelo botão **Criar convite**, e você precisa permitir o pedido dele.
 
 ## Depois
 
