@@ -2254,7 +2254,7 @@ routes.diario = () => {
     <p></p><button type="submit">Registrar</button></form>
   ${padroesBloco(c)}
   <div class="tabs"><button class="${!diarioFiltro ? 'on' : ''}" data-act="filtro" data-v="">Tudo</button>${Object.entries(TIPOS).map(([k, v]) => `<button class="${diarioFiltro === k ? 'on' : ''}" data-act="filtro" data-v="${k}">${v}</button>`).join('')}</div>
-  <div class="card">${items.length ? items.map(j => `<div class="entry"><small class="mute">${fmtDate(j.data)} · ${esc(TIPOS[j.tipo] || j.tipo)} · ${esc(j.autor || '')}</small><p style="margin:4px 0;white-space:pre-wrap">${esc(j.texto)}</p>${j.por === S.me.id ? `<button class="ghost" style="min-height:32px;padding:2px 10px;font-size:13px" data-act="deljournal" data-id="${esc(j.id)}">Apagar</button>` : ''}</div>`).join('') : ''}</div>`, 'diario');
+  <div class="card">${items.length ? items.map(j => `<div class="entry"><small class="mute">${fmtDate(j.data)} · ${esc(TIPOS[j.tipo] || j.tipo)} · ${esc(j.autor || '')}</small><p style="margin:4px 0;white-space:pre-wrap">${esc(j.texto)}</p>${j.por === S.me.id ? `<button class="ghost" style="min-height:32px;padding:2px 10px;font-size:13px" data-act="deljournal" data-id="${esc(j.id)}">Apagar</button>` : ''}</div>`).join('') : '<p class="mute" style="margin:0">Ainda não há anotações. Escreva a primeira acima: uma frase já basta.</p>'}</div>`, 'diario');
 };
 
 /* --- Conversa semanal do casal --- */
