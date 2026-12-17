@@ -698,7 +698,7 @@ function layout(body, tab) {
   if (tab === 'trilhas' || tab === 'arvore') tab = 'caminho';
   const nome1 = c ? c.nome.trim().split(/\s+/)[0] : 'Família';
   return `<header class="top"><a class="brand" href="#inicio">${LOGO(28)}Compasso</a>
-    <a class="hbtn fam" href="#familia" aria-label="Família${pedidosPend.length ? ' (pedido de entrada)' : ''}" ${tab === 'familia' ? 'aria-current="page"' : ''}>${icon('familia')}${pedidosPend.length ? '<span class="dot"></span>' : ''}</a>
+    ${TOURS[tourChave()] ? '<button type="button" class="hbtn ajuda" data-act="ajuda" aria-label="Ajuda: passeio por esta tela" title="Ajuda desta tela">?</button>' : ''}<a class="hbtn fam" href="#familia" aria-label="Família${pedidosPend.length ? ' (pedido de entrada)' : ''}" ${tab === 'familia' ? 'aria-current="page"' : ''}>${icon('familia')}${pedidosPend.length ? '<span class="dot"></span>' : ''}</a>
     <a class="hbtn" href="#mais" aria-label="Mais opções" ${tab === 'mais' ? 'aria-current="page"' : ''}>${icon('mais')}</a></header>
     <main>${memoryOnly ? '<div class="note warn">Este navegador não permite salvar dados. O que você fizer agora será perdido ao fechar. Abra o arquivo do Compasso direto no navegador do aparelho.</div>' : ''}${body}</main>
     <nav class="bottom" aria-label="Navegação principal">${tabs.map(t => t ? `<a href="#${t[0]}" class="${tab === t[0] ? 'on' : ''}" ${tab === t[0] ? 'aria-current="page"' : ''}>${icon(t[0])}${t[1]}</a>`
@@ -814,7 +814,6 @@ routes.inicio = () => {
   const quick = (ativoSono || prepSono) && !logHoje ? noiteCard(c) : '';
   const slim = pend.length ? `<div class="list-rows slim">${rowLink(pend[0][0], '✨', pend[0][1], pend[0][2])}</div>` : '';
   const maisN = Math.max(0, pend.length - 1) + (resto.length ? 1 : 0);
-  if ((S.inicioModo || 'arvore') === 'arvore') return inicioArvore(c, { pl, projCard, slim });
   return layout(`
     <p class="greet">${greeting()}, ${esc(S.me.nome)}</p>
     ${inicioToggle('lista')}
@@ -1416,6 +1415,7 @@ routes.mais = () => layout(`<h1>Mais</h1>
   <div class="list-rows">${rowLink('#familia', '👨‍👩‍👧', 'Família', pedidosPend.length ? `<b>${pedidosPend.length} pedido${pedidosPend.length > 1 ? 's' : ''} de entrada</b> · convidar, servidor e dados` : 'Quem está aqui, convidar, servidor e cópia de segurança')}</div>
   <h2 class="sec">Acompanhar</h2>
   <div class="list-rows">${rowLink('#evolucao', '📈', 'Evolução e relatório', 'O mês da criança e de cada responsável')}${rowLink('#equipe', '🤝', 'Educar em equipe', 'Pai e mãe juntos: papéis, combinados e cuidados')}${rowLink('#reuniao', '💬', 'Conversa semanal do casal', 'Olhar juntos para cada filho')}${rowLink('#projeto', '🏡', 'Projeto educativo da família', 'Missão, valores e metas do ano')}</div>
+  ${temaCard()}
   <h2 class="sec">Para mim</h2>
   <div class="list-rows">${rowLink('#formacao', '🕊️', 'Minha formação', 'Regra de vida dos pais, virtude e exame semanal')}${rowLink('#perfil', '🙂', 'Meu perfil', `${esc(S.me.nome)} · ${esc(tempName(S.me.temp))}`)}</div>
   <h2 class="sec">Crianças</h2>
@@ -1577,12 +1577,12 @@ function projetosDe(c) {
 const projStatus = (c, p, e) => e === 'ativo' ? (p.habito ? 'Em prática' : 'Em andamento') : e === 'concluido' ? 'Conquistado ✓' : e === 'escolhido' ? 'Método escolhido: falta a data' : e === 'planejado' ? (() => { const d = p.especial === 'sono' ? c.sono.planejado : c.projetos?.[p.id]?.inicio, n = d ? diasAte(d) : 0; return n > 0 ? `Começa em ${n} ${n === 1 ? 'dia' : 'dias'}` : 'Começa hoje'; })() : 'Sugerido para esta fase';
 const projHref = p => p.link || (p.especial === 'sono' ? '#sono' : '#proj-' + p.id);
 const ORD_EST = { ativo: 0, planejado: 1, escolhido: 1, concluido: 3, sugerido: 2 };
-const segCaminho = on => `<div class="seg segl" role="tablist" aria-label="Forma de ver"><a href="#caminho" class="${on === 'lista' ? 'on' : ''}">Lista</a><a href="#arvore" class="${on === 'arvore' ? 'on' : ''}">Árvore</a></div>`;
+const segCaminho = on => `<div class="seg segl" role="tablist" aria-label="Forma de ver"><a href="#caminho" class="${on === 'arvore' ? 'on' : ''}">Árvore</a><a href="#caminho-lista" class="${on === 'lista' ? 'on' : ''}">Lista</a></div>`;
 function projetoFamiliaCard() {
   const f = S.familia, v = (f.virtudes || []).map(id => VIRT_ACOES[id]?.nome).filter(Boolean);
   return `<a class="next soft" href="#projeto"><span class="kick">O porquê de tudo: projeto educativo da família</span><b>${f.missao ? esc(f.missao.length > 110 ? f.missao.slice(0, 110) + '…' : f.missao) : 'Ainda não escreveram a missão da família'}</b>${v.length ? `<span class="d">Virtudes escolhidas: ${v.map(esc).join(', ')}</span>` : '<span class="d">Escolham as virtudes que querem cultivar. O plano semanal nasce delas.</span>'}<span class="go">${f.missao ? 'Ver e ajustar' : 'Escrever agora'} ›</span></a>`;
 }
-routes.caminho = () => {
+routes['caminho-lista'] = () => {
   const c = child(); if (!c) return routes.inicio();
   const ps = projetosDe(c), st = stageOf(c);
   const bloco = pil => {
@@ -1596,6 +1596,7 @@ routes.caminho = () => {
   ${['fe', 'vinculo', 'corpo', 'carater'].map(id => bloco(PILARES.find(p => p.id === id))).join('')}
   <p style="text-align:center;margin-top:18px"><a href="#trilhas">Biblioteca de trilhas e marcos ›</a></p>`, 'trilhas');
 };
+routes.arvore = routes.caminho;
 function virtudesEmFruto(c) {
   const m = new Map();
   for (const p of Object.values(S.plans)) { if (p.childId !== c.id) continue; for (const mt of p.metas) if (mt.tipo === 'virtude' && mt.acoes.some(a => a.feito.length)) { const n = mt.titulo.replace('Virtude da semana: ', ''); m.set(n, (m.get(n) || 0) + 1); } }
@@ -1629,7 +1630,7 @@ function arvoreSvg(c) {
   <text class="tp1" x="62" y="296" text-anchor="middle">CORPO E RITMO</text><text class="tp1" x="300" y="296" text-anchor="middle">CARÁTER</text>
   <text class="tp1" x="96" y="414" text-anchor="middle">VÍNCULO · TRONCO</text><text class="tp1" x="180" y="604" text-anchor="middle">FÉ · RAÍZES</text></svg>`;
 }
-routes.arvore = () => {
+routes.caminho = () => {
   const c = child(); if (!c) return routes.inicio();
   const fr = PROJETOS.filter(p => c.projetos?.[p.id]?.estado === 'concluido'), mk = Object.values(S.marcos[c.id] || {}).filter(x => x.v).length, ativos = projetosDe(c).filter(x => x.estado === 'ativo' && !x.p.habito).length;
   return layout(`<h1>A árvore de ${esc(c.nome)}</h1><p class="lead">A formação da pessoa inteira, para a santidade. Toque num projeto para abrir.</p>
@@ -1776,7 +1777,7 @@ function arvoreHojeSvg(c, ph) {
   <a href="#arvore" aria-label="Ver a árvore completa e os frutos">${frs}<text class="tp0" x="180" y="18" text-anchor="middle">FRUTOS</text></a>
   ${hub('carater', 284, 122)}${hub('corpo', 76, 122)}${hub('vinculo', 180, 300)}${hub('fe', 180, 432)}</svg>`;
 }
-const inicioToggle = on => `<div class="toprow"><div class="seg segl" role="group" aria-label="Forma de ver o dia"><button type="button" class="${on === 'arvore' ? 'on' : ''}" data-act="inicioModo" data-m="arvore">Árvore</button><button type="button" class="${on === 'lista' ? 'on' : ''}" data-act="inicioModo" data-m="lista">Lista</button></div><button type="button" class="regplus" data-act="regabrir" aria-label="Registro rápido: birra, refeição, soneca ou noite">＋<small>Registrar</small></button></div>`;
+const inicioToggle = () => `<div class="toprow"><button type="button" class="regplus" data-act="regabrir" aria-label="Registro rápido: birra, refeição, soneca, noite ou diário">＋<small>Registrar</small></button></div>`;
 function pilarSheet(c, pl, ph) {
   const d = ph[pilarAberto], P = d.P, pend = d.total - d.feito;
   const projs = projetosDe(c).filter(x => x.p.pilar === P.id && !x.p.habito || (x.p.pilar === P.id && x.p.habito && x.estado !== 'sugerido')).sort((a, b) => (ORD_EST[a.estado] - ORD_EST[b.estado]) || b.score - a.score).slice(0, 4);
@@ -2071,6 +2072,11 @@ routes.perfil = () => layout(`<h1>Meu perfil</h1><form data-form="me" class="car
   <p></p><div class="row"><button type="submit">Salvar</button><a class="btn ghost" href="#temp-eu">Meu temperamento</a></div></form>`, 'mais');
 
 /* ================= Roteador e eventos ================= */
+/* --- Aparência: claro, escuro ou automático (por aparelho) --- */
+const temaSalvo = () => { try { return localStorage.getItem('compasso.tema') || 'auto'; } catch (e) { return 'auto'; } };
+function aplicaTema() { const t = temaSalvo(), r = document.documentElement; if (t === 'claro') r.dataset.theme = 'light'; else if (t === 'escuro') r.dataset.theme = 'dark'; else delete r.dataset.theme; }
+aplicaTema();
+const temaCard = () => { const t = temaSalvo(); return `<h2 class="sec">Aparência</h2><div class="card" style="margin-top:0"><div class="seg segl s3" role="group" aria-label="Tema">${[['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']].map(([k, n]) => `<button type="button" class="${t === k ? 'on' : ''}" data-act="tema" data-v="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div><p class="mute" style="margin:8px 0 0"><small>Automático segue o modo do seu aparelho. Vale só neste aparelho.</small></p></div>`; };
 function render() {
   const h = location.hash.slice(1) || 'inicio';
   let html;
@@ -2346,25 +2352,47 @@ const TOUR_PASSOS = [
   { el: 'header.top .hbtn.fam', t: 'Família', x: 'Aqui você convida o outro responsável, permite pedidos de entrada e vê onde os dados ficam guardados.' },
   { el: 'header.top .hbtn[href="#mais"]', t: 'Mais', x: 'Evolução, conversa do casal, projeto da família, seu perfil e o resto. Para rever este passeio, procure “Rever o tour” aqui.' }
 ];
-let tourI = 0, tourOn = false;
+let tourI = 0, tourOn = false, tourTela = false, tourPassos = TOUR_PASSOS;
+const TOURS = {
+  inicio: [{ t: 'Início: o dia de hoje', x: 'Aqui fica só o que importa hoje. Comece pelo que está no topo e vá descendo, sem pressa.' }, { el: '.toprow .regplus', t: 'Registrar', x: 'Em poucos toques: birra, refeição, soneca, noite, ou uma entrada no diário que o app classifica sozinho. Também dá para ditar.' }, { el: '.card.hoje', t: 'Hoje', x: 'O anel mostra quanto do dia já foi feito. Toque em cada ação para marcar.' }, { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'Para ver o todo: a árvore da educação e os projetos desta fase.' }],
+  caminho: [{ t: 'O caminho em árvore', x: 'A Fé é a raiz, o Vínculo é o tronco, e Corpo e ritmo e Caráter são os galhos. Os frutos são o que já foi conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Troque aqui entre a árvore e a lista dos projetos, como preferir.' }, { el: '.treec', t: 'Toque num projeto', x: 'Cada ponto é um projeto desta fase. Toque para abrir, escolher a data de início e acompanhar os passos.' }],
+  'caminho-lista': [{ t: 'O caminho em lista', x: 'Os projetos de cada pilar, com o estado de cada um: sugerido, planejado, em andamento ou conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Volte à árvore quando quiser ver o todo.' }, { el: '.list-rows.slim', t: 'Evolução', x: 'O relatório do mês: o que foi feito, o que melhorou e onde ter atenção.' }],
+  plano: [{ t: 'Plano da semana', x: 'Poucas ações por semana, feitas para o temperamento de vocês e o da criança.' }, { el: 'main .card', t: 'Metas', x: 'Cada meta tem ações pequenas. Marque o dia em que fez cada uma.' }, { el: 'main details.fold', t: 'No fim da semana', x: 'Avalie como foi. O plano da próxima semana se ajusta ao que funcionou.' }],
+  diario: [{ t: 'Diário', x: 'Anote o que observou. Os dois responsáveis veem o que o outro registra.' }, { el: 'form[data-form=journal]', t: 'Nova entrada', x: 'Escolha o tipo ou deixe em "Tipo automático" e o app decide pelo texto. Use o microfone para ditar.' }, { el: 'main .tabs', t: 'Filtrar', x: 'Veja só as conquistas, a fé, o sono e assim por diante.' }],
+  mais: [{ t: 'Mais', x: 'Tudo o que não cabe nas abas: evolução, conversa do casal, projeto da família, perfil e cópia de segurança.' }, { el: 'main .list-rows', t: 'Família', x: 'Convide o outro responsável e veja onde os dados ficam guardados.' }, { el: '[data-act=tema]', t: 'Aparência', x: 'Escolha tema claro, escuro ou automático.' }],
+  evolucao: [{ t: 'Evolução', x: 'O mês da criança e de cada responsável, para conversar a dois com calma.' }, { el: '.calh', t: 'Mês', x: 'Navegue entre os meses. A constância mostra a regularidade, não a perfeição.' }, { el: 'main .card', t: 'Relatório', x: 'Dá para copiar o resumo ou imprimir em PDF, por exemplo para levar ao pediatra.' }],
+  formacao: [{ t: 'Minha formação', x: 'Quem educa precisa ser educado. Uma regra de vida pequena e fiel vale mais que grandes planos.' }, { el: 'main .card', t: 'Esta semana', x: 'A constância das suas práticas nos últimos 7 dias. Falhou? Recomece hoje, sem culpa.' }, { el: 'main details.fold', t: 'Sua regra de vida', x: 'Escolha poucas práticas. É melhor três cumpridas do que seis abandonadas.' }],
+  missa: [{ t: 'Missa de domingo', x: 'Para os pais e para crianças a partir dos 7 anos, a Missa de domingo e das festas de guarda é preceito.' }, { el: 'main .card', t: 'Marque o que foi', x: 'Marque cada domingo e festa. Se faltar, o caminho de volta é a Confissão.' }, { el: 'main .list-rows', t: 'Próximas datas', x: 'As próximas Missas de preceito. Confirme as festas de guarda com a sua paróquia.' }],
+  projeto: [{ t: 'Projeto da família', x: 'Para onde vocês querem ir. As virtudes que escolherem entram nas metas semanais.' }, { el: 'details.how', t: 'Conversem a dois', x: 'Perguntas para conversar sem pressa e sem as crianças por perto.' }, { el: 'form[data-form=familia]', t: 'Frases prontas', x: 'Em cada campo, toque em "Frases prontas" para usar um exemplo, ou dite e use "Arrumar o texto".' }],
+  equipe: [{ t: 'Educar em equipe', x: 'Pai e mãe educando juntos: quem faz o quê, combinados e cuidados.' }, { el: 'main .card', t: 'Combinados', x: 'O que vocês decidiram juntos, para a criança ouvir a mesma coisa dos dois.' }],
+  sono: [{ t: 'Sono', x: 'Escolha o método de independência do sono que combina com a família, com um questionário curto.' }, { el: 'main .big', t: 'Comece aqui', x: 'Responda o questionário, escolha a data de início e o app prepara a base até lá.' }],
+  padroes: [{ t: 'Padrões', x: 'O que os registros dos últimos 28 dias mostram: horários, gatilhos e relações com o sono.' }, { el: 'main .big', t: 'Registrar agora', x: 'Quanto mais registros, mais fiel o padrão. Padrões são pistas, não diagnóstico.' }],
+  trilhas: [{ t: 'Biblioteca', x: 'Trilhas por fase da vida e marcos do desenvolvimento, para consultar quando quiser.' }, { el: 'main .grid', t: 'Fases', x: 'Cada fase explica o que é normal, o que praticar e o que evitar.' }],
+  reuniao: [{ t: 'Conversa semanal do casal', x: 'Quinze minutos por semana para olhar juntos para cada filho.' }, { el: 'main .steps', t: 'Roteiro', x: 'Siga os passos na ordem. Anotem o que combinaram.' }],
+  marcos: [{ t: 'Marcos', x: 'O que a criança costuma fazer em cada fase. Marque o que já aconteceu; cada criança tem o seu ritmo.' }, { el: 'main .tabs', t: 'Áreas', x: 'Troque de área para ver os marcos de cada uma.' }],
+  proj: [{ t: 'Projeto', x: 'Cada projeto tem uma data de início, os passos da fase e a evolução.' }, { el: '.hero', t: 'Estado', x: 'Mostra em que pé está: sugerido, planejado, em andamento ou conquistado.' }, { el: 'main .card', t: 'Passos', x: 'Marque "Fiz hoje" em cada passo. Depois de 14 dias, o passo se firma.' }]
+};
+const tourChave = () => { const h = location.hash.slice(1) || 'inicio'; return h.startsWith('proj-') ? 'proj' : h; };
+function iniciarTourTela() { const k = tourChave(); if (!TOURS[k]) return; tourTela = true; tourPassos = TOURS[k]; setTimeout(() => mostrarTour(0), 100); }
 const tourFeito = () => { try { return localStorage.getItem('compasso.tour') === 'feito'; } catch (e) { return true; } };
-function iniciarTour(forcar) { try { localStorage.setItem('compasso.tour', 'pendente'); } catch (e) { } if (forcar) location.hash = 'inicio'; setTimeout(() => mostrarTour(0), 700); }
-function fecharTour(feito = true) { tourOn = false; document.getElementById('tour')?.remove(); if (feito) try { localStorage.setItem('compasso.tour', 'feito'); } catch (e) { } }
+function iniciarTour(forcar) { tourTela = false; tourPassos = TOUR_PASSOS; try { localStorage.setItem('compasso.tour', 'pendente'); } catch (e) { } if (forcar) location.hash = 'inicio'; setTimeout(() => mostrarTour(0), 700); }
+function fecharTour(feito = true) { tourOn = false; document.getElementById('tour')?.remove(); if (feito && !tourTela) try { localStorage.setItem('compasso.tour', 'feito'); } catch (e) { } }
 function mostrarTour(i) {
   if (!S.me || !document.querySelector('header.top')) { if (S.me) setTimeout(() => mostrarTour(i), 500); return; }
   tourOn = true; tourI = i;
-  while (i < TOUR_PASSOS.length && TOUR_PASSOS[i].el && !document.querySelector(TOUR_PASSOS[i].el)) i++;
-  if (i >= TOUR_PASSOS.length) { fecharTour(); return; }
-  tourI = i; const p = TOUR_PASSOS[i], alvo = p.el ? document.querySelector(p.el) : null, ult = i === TOUR_PASSOS.length - 1;
+  while (i < tourPassos.length && tourPassos[i].el && !document.querySelector(tourPassos[i].el)) i++;
+  if (i >= tourPassos.length) { fecharTour(); return; }
+  tourI = i; const p = tourPassos[i], alvo = p.el ? document.querySelector(p.el) : null, ult = i === tourPassos.length - 1;
   document.getElementById('tour')?.remove();
   const d = document.createElement('div'); d.id = 'tour'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Tour do Compasso');
   d.innerHTML = `<div class="tour-bg"></div>${alvo ? '<div class="tour-ring"></div>' : ''}<div class="tour-bal ${alvo ? '' : 'centro'}"><span class="tour-seta"></span><b>${esc(p.t)}</b><p>${esc(p.x)}</p>
-    <div class="tour-rod"><small>${i + 1} de ${TOUR_PASSOS.length}</small><span><button class="link" data-tour="pular">${ult ? '' : 'Pular'}</button><button data-tour="${ult ? 'fim' : 'prox'}">${ult ? 'Concluir' : i === 0 ? 'Começar' : 'Próximo'}</button></span></div></div>`;
+    <div class="tour-rod"><small>${i + 1} de ${tourPassos.length}</small><span><button class="link" data-tour="pular">${ult ? '' : 'Pular'}</button><button data-tour="${ult ? 'fim' : 'prox'}">${ult ? 'Concluir' : i === 0 ? 'Começar' : 'Próximo'}</button></span></div></div>`;
   document.body.appendChild(d);
+  if (alvo && !alvo.closest('header.top,nav.bottom')) alvo.scrollIntoView({ block: 'center', behavior: 'instant' });
   posicionarTour();
 }
 function posicionarTour() {
-  const d = document.getElementById('tour'); if (!d) return; const p = TOUR_PASSOS[tourI], alvo = p.el ? document.querySelector(p.el) : null;
+  const d = document.getElementById('tour'); if (!d) return; const p = tourPassos[tourI], alvo = p.el ? document.querySelector(p.el) : null;
   const bal = d.querySelector('.tour-bal'), ring = d.querySelector('.tour-ring'), seta = d.querySelector('.tour-seta');
   if (!alvo) return;
   const r = alvo.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, pad = 6;
@@ -2379,7 +2407,8 @@ function posicionarTour() {
 addEventListener('resize', posicionarTour);
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-tour]'); if (!b) return; e.preventDefault(); const a = b.dataset.tour; if (a === 'prox') mostrarTour(tourI + 1); else fecharTour(); });
 document.addEventListener('keydown', e => { if (tourOn && e.key === 'Escape') fecharTour(); });
-Object.assign(actions, { retour: () => iniciarTour(true) });
+Object.assign(actions, { retour: () => iniciarTour(true), ajuda: () => iniciarTourTela(), tema: el => { try { localStorage.setItem('compasso.tema', el.dataset.v); } catch (e) { } aplicaTema(); render(); } });
+window.addEventListener('hashchange', () => { if (tourOn && tourTela) fecharTour(false); });
 try { if (localStorage.getItem('compasso.tour') === 'pendente') setTimeout(() => S.me && mostrarTour(0), 900); } catch (e) { }
 
 load();
