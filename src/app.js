@@ -703,7 +703,7 @@ function layout(body, tab) {
     <a class="hbtn" href="#mais" aria-label="Mais opções" ${tab === 'mais' ? 'aria-current="page"' : ''}>${icon('mais')}</a></header>
     <main>${memoryOnly ? '<div class="note warn">Este navegador não permite salvar dados. O que você fizer agora será perdido ao fechar. Abra o arquivo do Compasso direto no navegador do aparelho.</div>' : ''}${body}</main>
     <nav class="bottom" aria-label="Navegação principal">${tabs.map(t => t ? `<a href="#${t[0]}" class="${tab === t[0] ? 'on' : ''}" ${tab === t[0] ? 'aria-current="page"' : ''}>${icon(t[0])}${t[1]}</a>`
-      : `<div class="fabcell"><button class="fab" data-act="perfis" aria-label="Trocar de perfil. Agora: ${esc(c ? c.nome : 'nenhum')}" aria-haspopup="dialog">${LOGO(36)}<span class="badge">${c ? esc(inicial(c.nome)) : '+'}</span></button><span class="fablabel">${esc(nome1)}</span></div>`).join('')}</nav>`;
+      : `<div class="fabcell"><button class="fab" data-act="perfis" aria-label="Registrar ou trocar de perfil. Agora: ${esc(c ? c.nome : 'nenhum')}" aria-haspopup="dialog">${LOGO(36)}<span class="badge">${c ? esc(inicial(c.nome)) : '+'}</span></button><span class="fablabel">${esc(nome1)}</span></div>`).join('')}</nav>${regAberto && c ? regSheet(c) : ''}`;
 }
 /* Folha de perfis: trocar de criança ou ir ao caminho do responsável */
 function sheetHtml() {
@@ -711,7 +711,9 @@ function sheetHtml() {
   const outros = {}; for (const k of S.children) for (const [id, t] of Object.entries(k.tutores || {})) if (id !== me.id) outros[id] = { ...t, id };
   const tile = (attrs, cor, ini, nome, sub, on) => `<button class="pf ${on ? 'on' : ''}" ${attrs}><span class="pfa" style="background:${cor}">${esc(ini)}</span><b>${esc(nome)}</b><small>${esc(sub || '')}</small></button>`;
   return `<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Quem estamos acompanhando"><div class="sheet-bg" data-act="sheetclose"></div><div class="panel">
-    <div class="grab" aria-hidden="true"></div><h2>Quem estamos acompanhando?</h2>
+    <div class="grab" aria-hidden="true"></div>
+    ${c ? `<h2>Registrar</h2><div class="rtiles">${REG_TIPOS.map(([k, e, t]) => `<button type="button" class="rt" data-act="fabreg" data-t="${k}"><span>${e}</span><b>${t}</b></button>`).join('')}</div>` : ''}
+    <h2 style="margin-top:18px">Quem estamos acompanhando?</h2>
     <h3 class="sec2">Crianças</h3>
     <div class="pfs">${S.children.map(k => tile(`data-act="pickchild" data-id="${esc(k.id)}"`, corDe(k), inicial(k.nome), k.nome, k.nascimento ? ageLabel(k) : '', c && k.id === c.id)).join('')}${tile('data-act="pickadd"', 'var(--soft)', '+', 'Adicionar', 'nova criança', false).replace('class="pf "', 'class="pf add"')}</div>
     <h3 class="sec2">Responsáveis</h3>
@@ -817,8 +819,7 @@ routes.inicio = () => {
   const maisN = Math.max(0, pend.length - 1) + (resto.length ? 1 : 0);
   return layout(`
     <p class="greet">${greeting()}, ${esc(S.me.nome)}</p>
-    ${inicioToggle('lista')}
-    <div class="card hoje"><div class="row" style="gap:14px"><span class="avatar big" style="background:${corDe(c)}">${esc(inicial(c.nome))}</span><div style="flex:1;min-width:0"><b style="font-size:20px;font-family:Literata,Georgia,serif">${esc(c.nome)}</b><br><small class="mute">${esc(ageLabel(c))} · ${esc(st.curto)}${ct ? ' · ' + esc(tempName(ct)) : ''}</small></div>
+        <div class="card hoje"><div class="row" style="gap:14px"><span class="avatar big" style="background:${corDe(c)}">${esc(inicial(c.nome))}</span><div style="flex:1;min-width:0"><b style="font-size:20px;font-family:Literata,Georgia,serif">${esc(c.nome)}</b><br><small class="mute">${esc(ageLabel(c))} · ${esc(st.curto)}${ct ? ' · ' + esc(tempName(ct)) : ''}</small></div>
       <div class="ring" style="--p:${pct}" role="img" aria-label="${feitosHoje} de ${total} ações de hoje"><b>${feitosHoje}/${total}</b></div></div>
       <div class="days" aria-label="${nDias} dia${nDias === 1 ? '' : 's'} com ação nesta semana">${dias.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}</i>`).join('')}</div>
       ${cuidadosDe(c, 'cuidado').length ? `<p class="mute" style="margin:8px 0 0;font-size:15px"><a href="#equipe" style="color:inherit">⚠️ ${cuidadosDe(c, 'cuidado').length} ${cuidadosDe(c, 'cuidado').length === 1 ? 'cuidado especial' : 'cuidados especiais'}</a></p>` : ''}</div>
@@ -830,7 +831,7 @@ routes.inicio = () => {
       ${resto.length ? `<p class="mute" style="margin:0 0 8px;font-size:15px">Mais da semana · ${nResto} ${nResto === 1 ? 'ação' : 'ações'}</p>${resto.map(m => metaFold(pl, m, false)).join('')}` : ''}
       ${pend.length > 1 ? `<div class="list-rows" style="margin-top:10px">${pend.slice(1).map(([h, t, d]) => rowLink(h, '✨', t, d)).join('')}</div>` : ''}
     </div></details>` : ''}
-    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a> · <a href="#trilhas">Trilhas</a></p>${regAberto ? regSheet(c) : ''}`, 'inicio');
+    <p style="text-align:center;margin-top:16px"><a href="#plano">Plano da semana</a> · <a href="#caminho">O caminho de ${esc(c.nome)}</a> · <a href="#trilhas">Trilhas</a></p>`, 'inicio');
 };
 const openState = {};
 function guiaDe(m) {
@@ -1744,7 +1745,6 @@ function metaPilar(m) {
   if (m.tipo === 'desafio') return PROJETOS.find(p => p.desafio === m.desafio)?.pilar || MOD_PILAR[m.modulo] || 'carater';
   return MOD_PILAR[m.modulo] || 'carater';
 }
-const inicioToggle = () => `<div class="toprow"><button type="button" class="regplus" data-act="regabrir" aria-label="Registro rápido: birra, refeição, soneca, noite ou diário">＋<small>Registrar</small></button></div>`;
 /* --- Evolução e relatório mensal --- */
 let evMes = null;
 const mesAtual = () => localDate().slice(0, 7);
@@ -2020,7 +2020,6 @@ function render() {
   else if (h === 'crianca-nova') html = routes.crianca('nova');
   else html = (routes[h] || routes.inicio)();
   if (!/^(sono|proj-)/.test(h)) { calAberto = null; projVista = 'lista'; }
-  if (h !== 'inicio') { regAberto = false; regTipo = null; regSel = {}; regTexto = ''; }
   const _ps = document.querySelector('#psheet .panel')?.scrollTop;
   stopVoz(); $('#app').innerHTML = html; applyPalette(); addVoz();
   if (_ps) { const n = document.querySelector('#psheet .panel'); if (n) n.scrollTop = _ps; }
@@ -2041,6 +2040,7 @@ const actions = {
   evmes: el => { evMes = mesMove(evMes || mesAtual(), +el.dataset.n); if (evMes > mesAtual()) evMes = mesAtual(); render(); window.scrollTo(0, 0); },
   evcopiar: async () => { const c = child(), ym = evMes || mesAtual(), tx = relatorioTexto(c, ym, evolucaoDados(c, ym)); try { await navigator.clipboard.writeText(tx); toast('Resumo copiado.'); } catch (e) { if (!downloadText('compasso-relatorio-' + ym + '.txt', tx)) toast('Não foi possível copiar.'); } },
   evimprimir: () => window.print(),
+  fabreg: el => { document.getElementById('sheet')?.remove(); regAberto = true; regTipo = el.dataset.t; regSel = {}; regTexto = ''; render(); },
   regabrir: () => { regAberto = true; regTipo = null; regSel = {}; if ((location.hash.slice(1) || 'inicio') !== 'inicio') { location.hash = 'inicio'; return; } render(); },
   regfechar: () => { regAberto = false; regTipo = null; regSel = {}; regTexto = ''; render(); },
   regtipo: el => { regTipo = el.dataset.t || null; regSel = regTipo === 'refeicao' ? { ref: refPorHora() } : {}; render(); },
@@ -2274,26 +2274,27 @@ routes['temp-crianca'] = () => { if (forceQuiz && !quizAns.length) quizAns = new
 /* ================= Tour guiado (balões) ================= */
 const TOUR_PASSOS = [
   { t: 'Bem-vindo(a) ao Compasso', x: 'Vamos fazer um passeio rápido de 1 minuto para você saber onde está cada coisa. Dá para pular quando quiser.' },
-  { el: 'nav.bottom a[href="#inicio"]', t: 'Início', x: 'O dia de hoje: o que fazer, o evangelho e os registros rápidos do seu filho.' },
+  { el: 'nav.bottom a[href="#inicio"]', t: 'Início', x: 'O dia de hoje: o que fazer e o evangelho do dia.' },
   { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'A árvore da educação: sono, rotina, alimentação, virtudes… cada trilha no ritmo da idade.' },
-  { el: 'nav.bottom .fab', t: 'Trocar de pessoa', x: 'Toque no logo para trocar de criança ou ver o caminho de outro responsável. Aqui também se cadastra um novo filho.' },
-  { el: 'nav.bottom a[href="#diario"]', t: 'Diário', x: 'Anote o que observou. Os dois responsáveis veem o que o outro registra.' },
+  { el: 'nav.bottom .fab', t: 'Registrar e trocar de pessoa', x: 'O botão do meio abre os registros rápidos (birra, refeição, soneca, noite, diário) e também troca de criança, mostra o outro responsável e cadastra um novo filho.' },
+  { el: 'nav.bottom a[href="#diario"]', t: 'Diário', x: 'Anote o que observou, e veja os padrões de birras, refeições e sonecas. Os dois responsáveis veem o que o outro registra.' },
+  { el: 'nav.bottom a[href="#evolucao"]', t: 'Evolução', x: 'O mês da criança: constância, pilares e sono. Dá para copiar o resumo ou imprimir.' },
   { el: 'header.top .hbtn.fam', t: 'Família', x: 'Aqui você convida o outro responsável, permite pedidos de entrada e vê onde os dados ficam guardados.' },
-  { el: 'header.top .hbtn[href="#mais"]', t: 'Mais', x: 'Evolução, conversa do casal, projeto da família, seu perfil e o resto. Para rever este passeio, procure “Rever o tour” aqui.' }
+  { el: 'header.top .hbtn[href="#mais"]', t: 'Mais', x: 'Educar em equipe, projeto da família, seu perfil, aparência e o resto. O ícone ? de cada tela mostra um passeio daquela tela; para rever este, procure “Rever o tour” aqui.' }
 ];
 let tourI = 0, tourOn = false, tourTela = false, tourPassos = TOUR_PASSOS;
 const TOURS = {
-  inicio: [{ t: 'Início: o dia de hoje', x: 'Aqui fica só o que importa hoje. Comece pelo que está no topo e vá descendo, sem pressa.' }, { el: '.toprow .regplus', t: 'Registrar', x: 'Em poucos toques: birra, refeição, soneca, noite, ou uma entrada no diário que o app classifica sozinho. Também dá para ditar.' }, { el: '.card.hoje', t: 'Hoje', x: 'O anel mostra quanto do dia já foi feito. Toque em cada ação para marcar.' }, { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'Para ver o todo: a árvore da educação e os projetos desta fase.' }],
+  inicio: [{ t: 'Início: o dia de hoje', x: 'Aqui fica só o que importa hoje. Comece pelo que está no topo e vá descendo, sem pressa.' }, { el: '.card.hoje', t: 'Hoje', x: 'O anel mostra quanto do dia já foi feito. Toque em cada ação para marcar.' }, { el: 'nav.bottom .fab', t: 'Registrar', x: 'O botão do meio abre os registros rápidos: birra, refeição, soneca, noite e diário. Funciona em qualquer tela.' }, { el: 'nav.bottom a[href="#caminho"]', t: 'Caminho', x: 'Para ver o todo: a árvore da educação e os projetos desta fase.' }],
   caminho: [{ t: 'O caminho em árvore', x: 'A Fé é a raiz, o Vínculo é o tronco, e Corpo e ritmo e Caráter são os galhos. Os frutos são o que já foi conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Troque aqui entre a árvore e a lista dos projetos, como preferir.' }, { el: '.treec', t: 'Toque num projeto', x: 'Cada ponto é um projeto desta fase. Toque para abrir, escolher a data de início e acompanhar os passos.' }],
   'caminho-lista': [{ t: 'O caminho em lista', x: 'Os projetos de cada pilar, com o estado de cada um: sugerido, planejado, em andamento ou conquistado.' }, { el: '.seg', t: 'Árvore ou lista', x: 'Volte à árvore quando quiser ver o todo.' }, { el: '.list-rows.slim', t: 'Evolução', x: 'O relatório do mês: o que foi feito, o que melhorou e onde ter atenção.' }],
   plano: [{ t: 'Plano da semana', x: 'Poucas ações por semana, feitas para o temperamento de vocês e o da criança.' }, { el: 'main .card', t: 'Metas', x: 'Cada meta tem ações pequenas. Marque o dia em que fez cada uma.' }, { el: 'main details.fold', t: 'No fim da semana', x: 'Avalie como foi. O plano da próxima semana se ajusta ao que funcionou.' }],
-  diario: [{ t: 'Diário', x: 'Anote o que observou. Os dois responsáveis veem o que o outro registra.' }, { el: 'form[data-form=journal]', t: 'Nova entrada', x: 'Escolha o tipo ou deixe em "Tipo automático" e o app decide pelo texto. Use o microfone para ditar.' }, { el: 'main .tabs', t: 'Filtrar', x: 'Veja só as conquistas, a fé, o sono e assim por diante.' }],
-  mais: [{ t: 'Mais', x: 'Tudo o que não cabe nas abas: evolução, conversa do casal, projeto da família, perfil e cópia de segurança.' }, { el: 'main .list-rows', t: 'Família', x: 'Convide o outro responsável e veja onde os dados ficam guardados.' }, { el: '[data-act=tema]', t: 'Aparência', x: 'Escolha tema claro, escuro ou automático.' }],
-  evolucao: [{ t: 'Evolução', x: 'O mês da criança e de cada responsável, para conversar a dois com calma.' }, { el: '.calh', t: 'Mês', x: 'Navegue entre os meses. A constância mostra a regularidade, não a perfeição.' }, { el: 'main .card', t: 'Relatório', x: 'Dá para copiar o resumo ou imprimir em PDF, por exemplo para levar ao pediatra.' }],
+  diario: [{ t: 'Diário', x: 'Anote o que observou. Os dois responsáveis veem o que o outro registra.' }, { el: 'form[data-form=journal]', t: 'Nova entrada', x: 'Escolha o tipo ou deixe em "Tipo automático" e o app decide pelo texto. Use o microfone para ditar.' }, { el: 'details[data-k=padroes]', t: 'Padrões', x: 'Com os registros rápidos, o app mostra horários das birras, gatilhos e a relação com o sono. São pistas, não diagnóstico.' }, { el: 'main .tabs', t: 'Filtrar', x: 'Veja só as conquistas, a fé, o sono e assim por diante.' }],
+  mais: [{ t: 'Mais', x: 'Tudo o que não cabe nas abas: educar em equipe, projeto da família, perfil e cópia de segurança.' }, { el: 'main .list-rows', t: 'Família', x: 'Convide o outro responsável e veja onde os dados ficam guardados.' }, { el: '[data-act=tema]', t: 'Aparência', x: 'Escolha tema claro, escuro ou automático.' }],
+  evolucao: [{ t: 'Evolução', x: 'O mês da criança: constância, pilares e sono, para conversar a dois com calma.' }, { el: '.calh', t: 'Mês', x: 'Navegue entre os meses. A constância mostra a regularidade, não a perfeição.' }, { el: 'main .card', t: 'Relatório', x: 'Dá para copiar o resumo ou imprimir em PDF, por exemplo para levar ao pediatra.' }],
   formacao: [{ t: 'Minha formação', x: 'Quem educa precisa ser educado. Uma regra de vida pequena e fiel vale mais que grandes planos.' }, { el: 'main .card', t: 'Esta semana', x: 'A constância das suas práticas nos últimos 7 dias. Falhou? Recomece hoje, sem culpa.' }, { el: 'main details.fold', t: 'Sua regra de vida', x: 'Escolha poucas práticas. É melhor três cumpridas do que seis abandonadas.' }],
   missa: [{ t: 'Missa de domingo', x: 'Para os pais e para crianças a partir dos 7 anos, a Missa de domingo e das festas de guarda é preceito.' }, { el: 'main .card', t: 'Marque o que foi', x: 'Marque cada domingo e festa. Se faltar, o caminho de volta é a Confissão.' }, { el: 'main .list-rows', t: 'Próximas datas', x: 'As próximas Missas de preceito. Confirme as festas de guarda com a sua paróquia.' }],
   projeto: [{ t: 'Projeto da família', x: 'Para onde vocês querem ir. As virtudes que escolherem entram nas metas semanais.' }, { el: 'details.how', t: 'Conversem a dois', x: 'Perguntas para conversar sem pressa e sem as crianças por perto.' }, { el: 'form[data-form=familia]', t: 'Frases prontas', x: 'Em cada campo, toque em "Frases prontas" para usar um exemplo, ou dite e use "Arrumar o texto".' }],
-  equipe: [{ t: 'Educar em equipe', x: 'Pai e mãe educando juntos: quem faz o quê, combinados e cuidados.' }, { el: 'main .card', t: 'Combinados', x: 'O que vocês decidiram juntos, para a criança ouvir a mesma coisa dos dois.' }],
+  equipe: [{ t: 'Educar em equipe', x: 'Pai e mãe educando juntos: quem faz o quê, combinados e cuidados.' }, { el: 'main .card', t: 'Combinados', x: 'O que vocês decidiram juntos, para a criança ouvir a mesma coisa dos dois.' }, { el: 'details[data-k=reuniao]', t: 'Conversa semanal do casal', x: 'Quinze minutos por semana, sem telas, para olhar juntos para cada filho. Siga o roteiro e guarde o que combinaram.' }],
   sono: [{ t: 'Sono', x: 'Escolha o método de independência do sono que combina com a família, com um questionário curto.' }, { el: 'main .big', t: 'Comece aqui', x: 'Responda o questionário, escolha a data de início e o app prepara a base até lá.' }],
   trilhas: [{ t: 'Biblioteca', x: 'Trilhas por fase da vida e marcos do desenvolvimento, para consultar quando quiser.' }, { el: 'main .grid', t: 'Fases', x: 'Cada fase explica o que é normal, o que praticar e o que evitar.' }],
   marcos: [{ t: 'Marcos', x: 'O que a criança costuma fazer em cada fase. Marque o que já aconteceu; cada criança tem o seu ritmo.' }, { el: 'main .tabs', t: 'Áreas', x: 'Troque de área para ver os marcos de cada uma.' }],

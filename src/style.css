@@ -366,3 +366,6 @@ button.fab .badge{position:absolute;right:-6px;bottom:-4px;min-width:26px;height
 
 header.top .hbtn.ajuda{margin-left:auto;margin-right:8px;font:700 19px Literata,Georgia,serif;color:var(--blue);cursor:pointer}header.top .hbtn.ajuda+.hbtn.fam{margin-left:0}.toprow{justify-content:flex-end}
 .seg.s3{grid-template-columns:repeat(3,1fr);margin:0}
+
+.sheet .rtiles{margin-top:10px}
+#sheet .rtiles{grid-template-columns:repeat(3,1fr);gap:8px}#sheet .rt{padding:10px 4px}#sheet .rt span{font-size:24px}#sheet .rt b{font-size:14px}
