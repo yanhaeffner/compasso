@@ -722,6 +722,14 @@ const PILARES = [
   { id: 'corpo', nome: 'Corpo e ritmo', papel: 'Galho', e: '🌙', desc: 'Sono, alimentação e rotina: os primeiros hábitos e a base da ordem e da temperança.' },
   { id: 'carater', nome: 'Caráter', papel: 'Galho', e: '🌟', desc: 'Emoções, limites e vontade: o caráter se forma com hábitos repetidos e muito amor.' }
 ];
+DESAFIOS.push(
+  { id: 'brincar', nome: 'Brincar e aprender', modulo: 'pais', acoes: {
+    peq: ['Deitar no chão com o bebê e imitar os sons e gestos dele', 'Oferecer objetos seguros de texturas diferentes e deixar explorar', 'Brincar de esconde-esconde com o rosto, sem pressa'],
+    gde: ['Deixar a criança escolher a brincadeira e seguir o ritmo dela por 15 minutos', 'Oferecer poucos brinquedos simples: blocos, panelas, bola, livros', 'Brincar ao ar livre todo dia que der, na terra, na água e na grama', 'Aceitar o tédio por alguns minutos: dele nasce a criatividade'] } },
+  { id: 'escola', nome: 'Escola e aprendizado', modulo: 'expectativas', acoes: {
+    peq: ['Pensar desde já nos valores que a escola precisa respeitar', 'Visitar escolas ou espaços de acolhida sem pressa, conversando com o casal'],
+    gde: ['Conhecer a escola com a criança antes do primeiro dia', 'Ler um livro sobre a escola e falar de como será o dia', 'Fazer uma despedida curta e sempre igual', 'Conversar toda tarde: "do que você mais gostou hoje?"', 'Combinar com a escola os pontos de fé, rotina e limites'] } }
+);
 const PROJETOS = [
   { id: 'sono', pilar: 'corpo', nome: 'Independência do sono', curto: 'Sono', e: '🌙', virtude: 'Ordem e confiança', idade: [0, 48], especial: 'sono', desc: 'Escolher o método de sono que combina com a família e chegar à data de início com a base pronta.' },
   { id: 'introducao', pilar: 'corpo', nome: 'Introdução alimentar', curto: 'Introdução', e: '🥣', virtude: 'Temperança', idade: [4, 12], desafio: 'introducao', desc: 'Os primeiros alimentos, com calma, à mesa da família.' },
@@ -733,6 +741,10 @@ const PROJETOS = [
   { id: 'obediencia', pilar: 'carater', nome: 'Limites e obediência', curto: 'Obediência', e: '🧭', virtude: 'Obediência', idade: [15, 72], desafio: 'obediencia', desc: 'Obedecer como confiança: poucos limites claros, sempre os mesmos.' },
   { id: 'separacao', pilar: 'carater', nome: 'Separação e adaptação', curto: 'Separação', e: '👋', virtude: 'Confiança', idade: [8, 36], desafio: 'separacao', desc: 'Despedidas tranquilas na escola, com a babá ou com os avós.' },
   { id: 'ciumes', pilar: 'carater', nome: 'Irmãos e ciúmes', curto: 'Irmãos', e: '👫', virtude: 'Generosidade', idade: [0, 72], desafio: 'ciumes', soSeEscolhido: true, desc: 'A chegada de um irmão e o lugar de cada um na família.' },
+  { id: 'brincar', pilar: 'vinculo', nome: 'Brincar e aprender', curto: 'Brincar', e: '🧸', virtude: 'Alegria e simplicidade', idade: [3, 72], desafio: 'brincar', desc: 'Brincar livre e junto: é assim que a criança aprende, se move e se une aos pais.' },
+  { id: 'escola', pilar: 'carater', nome: 'Escola e aprendizado', curto: 'Escola', e: '🎒', virtude: 'Diligência', idade: [24, 72], desafio: 'escola', soSeEscolhido: true, desc: 'Escolher e acompanhar a escola em sintonia com a fé e o ritmo da criança.' },
+  { id: 'missainf', pilar: 'fe', nome: 'Levar à Missa de domingo', curto: 'Missa', e: '⛪', virtude: 'Piedade', idade: [0, 83], link: '#missa', habito: true, desc: 'Levar a criança à Missa com a família: o hábito nasce antes da obrigação.' },
+  { id: 'missa', pilar: 'fe', nome: 'Missa de domingo e festas', curto: 'Missa', e: '⛪', virtude: 'Piedade', idade: [84, 999], link: '#missa', habito: true, desc: 'Preceito dos 7 anos em diante: a Missa aos domingos e nas festas de guarda.' },
   { id: 'fala', pilar: 'vinculo', nome: 'Fala e comunicação', curto: 'Fala', e: '💬', virtude: 'Abertura aos outros', idade: [6, 48], desafio: 'fala', desc: 'Conversar, ler e cantar: a linguagem nasce do vínculo.' },
   { id: 'tempo', pilar: 'vinculo', nome: 'Tempo de qualidade', curto: 'Tempo juntos', e: '💛', virtude: 'Amor e presença', idade: [0, 72], desafio: 'tempo', desc: 'Momentos diários só com a criança, sem pressa e sem tela.' },
   { id: 'paciencia', pilar: 'vinculo', nome: 'Minha paciência', curto: 'Paciência', e: '🕊️', virtude: 'Mansidão', idade: [0, 999], desafio: 'paciencia', desc: 'Educar-se para educar: o autodomínio dos pais.' },
@@ -742,5 +754,5 @@ const PROJETOS = [
   { id: 'fefam', pilar: 'fe', nome: 'Projeto de fé da família', curto: 'Fé da família', e: '⛪', virtude: 'Fé', idade: [0, 999], link: '#projeto', habito: true, desc: 'Missa, sacramentos e devoções que a família escolhe viver.' }
 ];
 
-const FRUTOS = { sono: 'Dorme sozinho', introducao: 'Come com a família', alimentacao: 'Come bem à mesa', desfralde: 'Sem fraldas', rotina: 'Dia organizado', telas: 'Telas com limite', birras: 'Acalma-se com ajuda', obediencia: 'Obedece com confiança', separacao: 'Despede-se em paz', ciumes: 'Acolhe o irmão', fala: 'Conversa com alegria', tempo: 'Vínculo firme', paciencia: 'Casa mais mansa' };
+const FRUTOS = { sono: 'Dorme sozinho', introducao: 'Come com a família', alimentacao: 'Come bem à mesa', desfralde: 'Sem fraldas', rotina: 'Dia organizado', telas: 'Telas com limite', birras: 'Acalma-se com ajuda', obediencia: 'Obedece com confiança', separacao: 'Despede-se em paz', ciumes: 'Acolhe o irmão', fala: 'Conversa com alegria', brincar: 'Brinca com alegria', escola: 'Vai à escola em paz', tempo: 'Vínculo firme', paciencia: 'Casa mais mansa' };
 PROJETOS.forEach(p => { p.fruto = FRUTOS[p.id] || p.nome; });
