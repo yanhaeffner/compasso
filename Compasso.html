@@ -1325,7 +1325,63 @@ Object.assign(VIRTUDE_SEMANA, {
   t1b: [{ t: 'Ordem', a: ['Um lugar fixo para sapatos e casaco, guardados juntos', 'Guardar um brinquedo antes de pegar outro, com a sua ajuda'] }, { t: 'Obediência como confiança', a: ['Uma instrução simples por vez, com gesto e palavra', 'Comemorar quando ele atender'] }],
   t1c: [{ t: 'Ordem', a: ['Guardar os brinquedos juntos antes do almoço e do jantar', 'Ter um lugar fixo para sapatos e casaco'] }, { t: 'Obediência como confiança', a: ['Instruções de um passo ("traga o sapato") e acompanhar até cumprir', 'Reconhecer em uma frase quando ele obedecer'] }, { t: 'Generosidade', a: ['Oferecer um pedaço da fruta a alguém', 'Dar um abraço a quem está triste'] }]
 });
+/* Virtudes que mais ajudam cada temperamento da criança (ver TEMPS.virtude). */
+const VIRT_PRECISA = { colerico: /obediência|humildade|paciência|mansidão|generosidade/i, sanguineo: /ordem|constância|diligência|fortaleza|obediência/i, melancolico: /confiança|alegria|coragem|generosidade|gratidão/i, fleumatico: /diligência|iniciativa|ordem|fortaleza|generosidade/i };
 const DEFAULT_DESAFIO = { gest: 'paciencia', rn: 'sono', b1: 'sono', b2: 'rotina', t1: 'rotina', t2: 'birras', p1: 'birras', p2: 'obediencia', b3: 'rotina', t1b: 'birras', t1c: 'birras', t2b: 'obediencia', p3: 'obediencia' };
+
+/* ---------- personalização das ações ---------- */
+const hashStr = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+const normT = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const palavras = t => new Set(normT(t).split(' ').filter(w => w.length > 3));
+/* Duas ações "iguais": mesmo texto ou quase (ex.: "Guardar um brinquedo na caixa junto com ele, cantando" e "... junto, cantando"). */
+function parecidas(a, b) {
+  const x = normT(a), y = normT(b); if (x === y) return true;
+  const A = palavras(a), B = palavras(b); if (A.size < 3 || B.size < 3) return false;
+  let n = 0; for (const w of A) if (B.has(w)) n++;
+  return n / Math.min(A.size, B.size) >= 0.75;
+}
+/* O que esta família já fez nas últimas semanas (por tutor e criança). */
+function historicoAcoes(c, ws) {
+  const h = [];
+  Object.values(S.plans).filter(p => p.tutorId === S.me.id && p.childId === c.id && p.semana < ws).sort((a, b) => b.semana.localeCompare(a.semana)).slice(0, 3)
+    .forEach(p => p.metas.forEach(m => m.acoes.forEach(a => h.push({ t: a.t, n: a.feito.length, un: ehUnica(m, a) }))));
+  const q = t => h.filter(x => parecidas(x.t, t));
+  return { visto: t => q(t).length > 0, consolidada: t => q(t).some(x => x.un ? x.n >= 1 : x.n >= 5) };
+}
+const comNome = (t, c) => t.replace(/\b(d?)ele\(a\)/g, (m, d) => d ? 'de ' + c.nome : c.nome);
+/* Ações extras que nascem do que se sabe desta criança e deste responsável: temperamento, registros e retrato. */
+function extrasDesafio(c, desId, ct) {
+  const out = [], k = { birras: 'birra', alimentacao: 'refeicao', sono: 'soneca' }[desId];
+  if (k) { try { padroes(c).cards.filter(y => y.k === k && y.x).forEach(y => out.push(`Pelos registros de ${c.nome}: ${y.x}`)); } catch (e) { /* sem registros */ } }
+  if (desId === 'paciencia') { const mt = S.me.temp; if (mt) out.push(...TEMPS[mt.primario].tutor); }
+  else if (ct && ['birras', 'obediencia', 'rotina', 'alimentacao', 'sono'].includes(desId)) out.push(...TEMPS[ct.primario].crianca.map(t => comNome(t, c)));
+  return out;
+}
+/* Escolhe n ações: fixa o que ainda não virou hábito, dispensa o que já foi consolidado e traz novidades da própria família. */
+function escolherAcoes(base, extras, hist, n, h, wn) {
+  const rot = base.length ? base.slice(h % base.length).concat(base.slice(0, h % base.length)) : [];
+  const ativas = rot.filter(t => !hist.consolidada(t)), fixas = (ativas.length ? ativas : rot);
+  const ex = extras.filter(t => !hist.consolidada(t)), novos = ex.filter(t => !hist.visto(t)), pool = novos.length ? novos : ex;
+  const nEx = pool.length ? Math.min(pool.length, n >= 3 ? 1 + (fixas.length < n - 1 ? 1 : 0) : 1) : 0;
+  const out = fixas.slice(0, n - nEx);
+  for (let i = 0; i < pool.length && out.length < n; i++) { const t = pool[(wn + h + i) % pool.length]; if (!out.some(o => parecidas(o, t))) out.push(t); }
+  for (const t of fixas) { if (out.length >= n) break; if (!out.includes(t)) out.push(t); }
+  return out;
+}
+/* Nenhuma ação aparece duas vezes na semana, nem com palavras um pouco diferentes. */
+function semRepetidas(metas, reservas = {}) {
+  const vistas = [];
+  for (const m of metas) {
+    const res = (reservas[m.id] || []).slice();
+    m.acoes = m.acoes.filter(a => {
+      if (!vistas.some(v => parecidas(v, a.t))) { vistas.push(a.t); return true; }
+      if (a.feito.length) return true;
+      while (res.length) { const t = res.shift(); if (!vistas.some(v => parecidas(v, t))) { a.t = t; vistas.push(t); return true; } }
+      return false;
+    });
+  }
+  return metas.filter(m => m.acoes.length);
+}
 
 function previousPlan(c, ws) {
   return Object.values(S.plans).filter(p => p.tutorId === S.me.id && p.childId === c.id && p.semana < ws).sort((a, b) => b.semana.localeCompare(a.semana))[0];
@@ -1345,7 +1401,7 @@ function generatePlan(c, ws) {
   }
   const des = DESAFIOS.find(d => d.id === desId) || DESAFIOS[0];
   const mod = MODULOS.find(m => m.id === des.modulo);
-  const ct = childTemp(c);
+  const ct = childTemp(c), h = hashStr(c.id + '|' + S.me.id), hist = historicoAcoes(c, ws), reservas = {};
   const metas = [];
   const acoes = arr => arr.map(t => ({ id: uid(), t, feito: [] }));
   const prep = sonoPreparo(c);
@@ -1355,28 +1411,30 @@ function generatePlan(c, ws) {
   const sp = c.sono?.ativo ? sonoPassoAtual(c) : null, SM = sp ? SONO_METODOS[c.sono.metodo] : null, tend = sp ? sonoTend(c) : null;
   const ajSono = tend?.tipo === 'sem' ? 'Depois de várias noites sem melhora, vale rever o método com calma, e falar com o pediatra se algo parecer físico.' : tend?.tipo === 'melhora' ? 'As noites estão melhorando. Mantenham o mesmo plano.' : '';
   if (sp && des.id === 'sono') metas.push({ id: uid(), tipo: 'desafio', desafio: des.id, titulo: des.nome, modulo: 'sono', dica: `Método: ${SM.nome}. ${sp.t}.`, ajuste: ajSono || ajuste, acoes: acoes(sp.a.slice(0, Math.max(n, 2))) });
-  else metas.push({ id: uid(), tipo: 'desafio', desafio: des.id, titulo: des.nome, modulo: des.modulo, dica: ct && mod?.tempo?.[ct.primario] ? mod.tempo[ct.primario] : '', ajuste, acoes: acoes((des.fase?.[st.id] || des.acoes[band]).slice(0, n)) });
+  else { const base = des.fase?.[st.id] || des.acoes[band], ext = extrasDesafio(c, des.id, ct); metas.push({ id: uid(), tipo: 'desafio', desafio: des.id, titulo: des.nome, modulo: des.modulo, dica: ct && mod?.tempo?.[ct.primario] ? mod.tempo[ct.primario] : '', ajuste, acoes: acoes(escolherAcoes(base, ext, hist, n, h, wn)) }); reservas[metas[metas.length - 1].id] = [...base, ...ext]; }
   if (sp && des.id !== 'sono') metas.push({ id: uid(), tipo: 'sono', titulo: `Sono: ${SM.nome.toLowerCase()}`, modulo: 'sono', dica: `${sp.t}.`, ajuste: ajSono, acoes: acoes(sp.a.slice(0, 2)) });
   const fv = (S.familia.virtudes || []).filter(id => VIRT_ACOES[id]);
   let v;
   if (fv.length) { const id = fv[wn % fv.length]; v = { t: VIRT_ACOES[id].nome, a: VIRT_ACOES[id][band], fam: true }; }
-  else { const vs = VIRTUDE_SEMANA[st.id] || VIRTUDE_SEMANA[st.base]; v = vs[wn % vs.length]; }
-  metas.push({ id: uid(), tipo: 'virtude', titulo: `Virtude da semana: ${v.t}`, modulo: 'virtudes', dica: (v.fam ? 'Virtude do projeto educativo da família. ' : '') + (ct ? MODULOS.find(m => m.id === 'virtudes').tempo[ct.primario] : ''), acoes: acoes(v.a) });
+  else { const vs = VIRTUDE_SEMANA[st.id] || VIRTUDE_SEMANA[st.base], precisa = ct ? VIRT_PRECISA[ct.primario] : null, prox = precisa ? vs.filter(x => precisa.test(x.t)) : [], pool = prox.length && (wn + h) % 3 !== 2 ? prox : vs; v = pool[(wn + h) % pool.length]; }
+  const virtId = uid(); reservas[virtId] = [...(VIRTUDE_SEMANA[st.id] || VIRTUDE_SEMANA[st.base] || []).flatMap(x => x.a), ...Object.values(VIRT_ACOES).map(x => x[band]).flat()].filter(t => !v.a.includes(t));
+  metas.push({ id: virtId, tipo: 'virtude', titulo: `Virtude da semana: ${v.t}`, modulo: 'virtudes', dica: (v.fam ? 'Virtude do projeto educativo da família. ' : '') + (ct ? MODULOS.find(m => m.id === 'virtudes').tempo[ct.primario] : ''), acoes: acoes(v.a) });
   { const mm = c.nascimento ? ageMonths(c.nascimento) : 0, sem = missaSemana(ws);
     if (mm >= 0 && sem.length) metas.push({ id: uid(), tipo: 'missa', proj: mm >= 84 ? 'missa' : 'missainf', titulo: mm >= 84 ? 'Missa de domingo (preceito)' : 'Levar à Missa de domingo', modulo: 'pais', dica: mm >= 84 ? 'Dos 7 anos em diante a Missa de domingo e das festas de guarda é obrigação. Preparem o coração juntos.' : 'Ainda não é obrigação, mas levar a criança forma o hábito e o coração.', acoes: acoes(sem.map(x => (mm >= 84 ? 'Ir à Missa: ' : 'Levar à Missa: ') + x.nome + ' (' + dmCurto(x.data) + ')')) }); }
   const enc = ENCARGOS[st.id];
-  if (enc) metas.push({ id: uid(), tipo: 'encargo', titulo: 'Encargo da semana', modulo: 'rotina', dica: 'Um encargo pequeno, todos os dias, ensina ordem e responsabilidade. Faça junto no começo.', acoes: acoes([enc[wn % enc.length]]) });
+  if (enc) metas.push({ id: uid(), tipo: 'encargo', titulo: 'Encargo da semana', modulo: 'rotina', dica: 'Um encargo pequeno, todos os dias, ensina ordem e responsabilidade. Faça junto no começo.', acoes: acoes([enc[(wn + h) % enc.length]]) });
   const mt = S.me.temp;
   const outros = Object.entries(c.tutores || {}).filter(([id, t]) => id !== S.me.id && t.temp);
   const conhecer = !mt ? 'Responder o questionário de temperamento no Compasso (2 minutos)'
     : !ct ? `Fazer as 10 observações do temperamento de ${c.nome}`
     : [`Ler as dicas para o seu temperamento junto com o de ${c.nome}`, outros.length ? `Ver o temperamento de ${outros[wn % outros.length][1].nome} em Educar em equipe e conversar sobre como vocês se completam` : `Reler o retrato de ${c.nome} e anotar uma coisa que você ainda não tinha notado`, `Escolher uma situação difícil da semana e perguntar: como o temperamento de ${c.nome} e o meu se encontraram nela?`][wn % 3];
   const mUnica = { id: uid(), t: conhecer, feito: [], unica: true };
-  if (mt) { const T = TEMPS[mt.primario]; const i = wn % T.tutor.length; metas.push({ id: uid(), tipo: 'eu', titulo: `Para você: ${T.virtude.toLowerCase()}`, modulo: 'pais', dica: ct ? TEMP_COMBO[mt.primario][ct.primario] : '', acoes: [...acoes([T.tutor[i]]), mUnica] }); }
+  if (mt) { const T = TEMPS[mt.primario]; const i = (wn + h) % T.tutor.length; metas.push({ id: uid(), tipo: 'eu', titulo: `Para você: ${T.virtude.toLowerCase()}`, modulo: 'pais', dica: ct ? TEMP_COMBO[mt.primario][ct.primario] : '', acoes: [...acoes([T.tutor[i]]), mUnica] }); }
   else metas.push({ id: uid(), tipo: 'eu', titulo: 'Para você: conhecer-se', modulo: 'pais', dica: 'Educar começa por conhecer o próprio temperamento.', acoes: [mUnica, ...acoes(['Fazer um exame de consciência de 2 minutos antes de dormir'])] });
   { const dp = dicaPadrao(c, des.id), m0 = metas.find(m => m.tipo === 'desafio'); if (dp && m0) m0.dica = (m0.dica ? m0.dica + ' ' : '') + dp; }
   metas.push(...metasSemanais(c));
-  return { key: planKey(c, ws), tutorId: S.me.id, tutorNome: S.me.nome, childId: c.id, semana: ws, fase: st.id, metas, avaliacao: null, criado: now(), atualizado: now() };
+  const final = semRepetidas(metas, reservas);
+  return { key: planKey(c, ws), tutorId: S.me.id, tutorNome: S.me.nome, childId: c.id, semana: ws, fase: st.id, metas: final, avaliacao: null, criado: now(), atualizado: now() };
 }
 /* Metas de uma vez por semana (não entram na conta diária): tempo a sós e conversa do casal. */
 function metasSemanais(c) {
@@ -1397,6 +1455,7 @@ function currentPlan(c) {
   const ws = weekStart(), k = planKey(c, ws);
   if ((sonoSync(c) | projSync(c)) && S.plans[k] && !S.plans[k].metas.some(m => m.acoes.some(a => a.feito.length))) delete S.plans[k];
   if (!S.plans[k]) { S.plans[k] = generatePlan(c, ws); save(); }
+  { const pl = S.plans[k], antes = pl.metas.reduce((n, m) => n + m.acoes.length, 0); pl.metas = semRepetidas(pl.metas); if (pl.metas.reduce((n, m) => n + m.acoes.length, 0) !== antes) save(); }
   { const pl = S.plans[k], falta = metasSemanais(c).filter(m => !pl.metas.some(x => x.tipo === m.tipo)); if (falta.length) { pl.metas.push(...falta); save(); } }
   return S.plans[k];
 }
